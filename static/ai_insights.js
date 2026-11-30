@@ -3,7 +3,7 @@
  * Enhanced with Streaming Typewriter Effects & Bullet Point Formatting
  */
 
-document.addEventListener("DOMContentLoaded", function () {
+function initAIInsights() {
     const configEl = document.getElementById("aiInsightConfig");
     if (!configEl) return;
 
@@ -435,5 +435,10 @@ document.addEventListener("DOMContentLoaded", function () {
             showReadyPrompt();
         }
     }
-});
-});
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initAIInsights);
+} else {
+    initAIInsights();
+}

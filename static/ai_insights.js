@@ -8,6 +8,8 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!configEl) return;
 
     const category = configEl.dataset.category || "blood_pressure";
+    const promptCard = document.getElementById("aiInsightPrompt");
+    const generateBtn = document.getElementById("aiGenerateInsightBtn");
     const spinner = document.getElementById("aiInsightSpinner");
     const spinnerText = document.getElementById("aiInsightSpinnerText");
     const spinnerIcon = document.getElementById("aiInsightSpinnerIcon");
@@ -227,8 +229,17 @@ document.addEventListener("DOMContentLoaded", function () {
         }, 1800);
     }
 
+    function showReadyPrompt() {
+        stopInsightBuffering();
+        if (spinner) spinner.style.display = "none";
+        if (content) content.style.display = "none";
+        if (emptyBox) emptyBox.style.display = "none";
+        if (promptCard) promptCard.style.display = "block";
+    }
+
     function loadInsight() {
         if (!spinner || !content) return;
+        if (promptCard) promptCard.style.display = "none";
         spinner.style.display = "block";
         content.style.display = "none";
         if (emptyBox) emptyBox.style.display = "none";
@@ -246,6 +257,7 @@ document.addEventListener("DOMContentLoaded", function () {
             spinner.style.display = "none";
             if (data.success && data.insight) {
                 currentInsight = data.insight;
+                sessionStorage.setItem("meditrust_cached_insight_" + category, data.insight);
                 content.style.display = "block";
                 // Render as structured 5-6 bullet points with typewriter
                 renderBulletedTypewriter(paragraph, data.insight);
@@ -266,8 +278,15 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    if (generateBtn) {
+        generateBtn.addEventListener("click", function () {
+            loadInsight();
+        });
+    }
+
     if (refreshBtn) {
         refreshBtn.addEventListener("click", function () {
+            sessionStorage.removeItem("meditrust_cached_insight_" + category);
             loadInsight();
         });
     }
@@ -381,6 +400,40 @@ document.addEventListener("DOMContentLoaded", function () {
         return div.innerHTML;
     }
 
-    // Initial load
-    loadInsight();
+    // Attach submit listener to measurement forms so we know when patient logs a new reading
+    const measureForms = document.querySelectorAll("form:not(#logoutForm):not(#verifyUploadForm)");
+    measureForms.forEach(f => {
+        f.addEventListener("submit", function () {
+            sessionStorage.setItem("meditrust_new_measurement_" + category, "true");
+        });
+    });
+
+    // Check if patient just saved a new measurement
+    const flashElements = document.querySelectorAll(".alert, p[style*='color: #087e75'], .flash-message, [role='alert']");
+    const hasSavedFlash = Array.from(flashElements).some(el => {
+        const t = el.textContent.toLowerCase();
+        return t.includes("saved successfully") || t.includes("measurement saved") || t.includes("record saved");
+    });
+    const hasNewMeasurementFlag = sessionStorage.getItem("meditrust_new_measurement_" + category) === "true";
+
+    if (hasSavedFlash || hasNewMeasurementFlag) {
+        // Patient logged a new value -> clear flags and auto-generate insight for the new value
+        sessionStorage.removeItem("meditrust_new_measurement_" + category);
+        sessionStorage.removeItem("meditrust_cached_insight_" + category);
+        loadInsight();
+    } else {
+        // Patient only clicked/navigated to the page -> DO NOT auto-generate!
+        // Show cached insight if already generated in this session, otherwise show ready prompt card
+        const cachedInsight = sessionStorage.getItem("meditrust_cached_insight_" + category);
+        if (cachedInsight) {
+            currentInsight = cachedInsight;
+            if (promptCard) promptCard.style.display = "none";
+            if (spinner) spinner.style.display = "none";
+            if (content) content.style.display = "block";
+            renderBulletedTypewriter(paragraph, cachedInsight);
+        } else {
+            showReadyPrompt();
+        }
+    }
+});
 });

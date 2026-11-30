@@ -1,6 +1,6 @@
 /**
  * ai_insights.js - Interactive AI Health Insights & Q&A Client for MediTrust
- * Enhanced with Streaming Typewriter Effects & Thinking Indicators
+ * Enhanced with Streaming Typewriter Effects & Bullet Point Formatting
  */
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -20,8 +20,120 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let currentInsight = "";
 
-    // TYPEWRITER ENGINE
-    function typeWriter(element, text, speed = 16, onComplete = null) {
+    // Parse and render formatted bullet points with typewriter animation
+    function renderBulletedTypewriter(container, rawText, onComplete = null) {
+        container.innerHTML = "";
+        
+        // Clean and extract bullet lines
+        const lines = rawText
+            .split("\n")
+            .map(l => l.trim())
+            .filter(l => l.length > 0);
+
+        const listWrap = document.createElement("div");
+        listWrap.className = "ai-bullet-list";
+        listWrap.style.cssText = "display: flex; flex-direction: column; gap: 10px;";
+        container.appendChild(listWrap);
+
+        let lineIdx = 0;
+
+        function typeNextBullet() {
+            if (lineIdx >= lines.length) {
+                if (onComplete) onComplete();
+                return;
+            }
+
+            const rawLine = lines[lineIdx];
+            // Remove leading bullet symbols
+            const cleanLine = rawLine.replace(/^[•\-\*\d+\.]\s*/, "").trim();
+
+            const itemCard = document.createElement("div");
+            itemCard.className = "ai-bullet-item";
+            itemCard.style.cssText = "display: flex; align-items: flex-start; gap: 10px; background: #ffffff; padding: 12px 14px; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.03);";
+
+            // Determine bullet icon / theme based on content
+            let iconText = "🔹";
+            let borderColor = "#e2e8f0";
+            let bgTint = "#ffffff";
+
+            if (cleanLine.toLowerCase().includes("actionable") || cleanLine.toLowerCase().includes("diet") || cleanLine.toLowerCase().includes("nutrition")) {
+                iconText = "🥗";
+                borderColor = "#a7f3d0";
+                bgTint = "#f0fdf4";
+            } else if (cleanLine.toLowerCase().includes("doctor") || cleanLine.toLowerCase().includes("advisory") || cleanLine.toLowerCase().includes("precaution") || cleanLine.toLowerCase().includes("consult")) {
+                iconText = "🩺";
+                borderColor = "#fed7aa";
+                bgTint = "#fffbeb";
+            } else if (cleanLine.toLowerCase().includes("reading") || cleanLine.toLowerCase().includes("classification")) {
+                iconText = "📊";
+                borderColor = "#99f6e4";
+                bgTint = "#f0fdfa";
+            }
+
+            itemCard.style.borderColor = borderColor;
+            itemCard.style.backgroundColor = bgTint;
+
+            const iconSpan = document.createElement("span");
+            iconSpan.style.cssText = "font-size: 16px; line-height: 1.4; flex-shrink: 0;";
+            iconSpan.textContent = iconText;
+            itemCard.appendChild(iconSpan);
+
+            const textSpan = document.createElement("div");
+            textSpan.style.cssText = "flex: 1; font-size: 13.5px; line-height: 1.6; color: #1e293b;";
+            itemCard.appendChild(textSpan);
+
+            listWrap.appendChild(itemCard);
+
+            // Typewriter on this bullet line
+            const cursor = document.createElement("span");
+            cursor.className = "typing-cursor";
+            cursor.textContent = "▌";
+            cursor.style.cssText = "display:inline-block; font-weight:900; color:#087E75; animation:blink 0.8s infinite; margin-left:2px;";
+            textSpan.appendChild(cursor);
+
+            // Check if there is a "Header: Text" pattern
+            const colonIdx = cleanLine.indexOf(":");
+            let prefixHeader = "";
+            let remainingText = cleanLine;
+
+            if (colonIdx > 0 && colonIdx < 45) {
+                prefixHeader = cleanLine.substring(0, colonIdx + 1);
+                remainingText = cleanLine.substring(colonIdx + 1).trim();
+            }
+
+            if (prefixHeader) {
+                const strong = document.createElement("strong");
+                strong.style.color = "#0f766e";
+                strong.style.marginRight = "6px";
+                strong.textContent = prefixHeader;
+                textSpan.insertBefore(strong, cursor);
+            }
+
+            const words = remainingText.split(" ");
+            let wIdx = 0;
+
+            function wordStep() {
+                if (wIdx < words.length) {
+                    const wordNode = document.createTextNode((wIdx > 0 ? " " : "") + words[wIdx]);
+                    textSpan.insertBefore(wordNode, cursor);
+                    wIdx++;
+                    const pause = (words[wIdx - 1].includes(".") || words[wIdx - 1].includes(",")) ? 35 : 12;
+                    setTimeout(wordStep, pause);
+                } else {
+                    cursor.remove();
+                    lineIdx++;
+                    setTimeout(typeNextBullet, 60);
+                }
+            }
+
+            wordStep();
+        }
+
+        typeNextBullet();
+    }
+
+    // Generic typewriter for single paragraphs (e.g. Q&A responses)
+    function typeWriter(element, text, speed = 14, onComplete = null) {
         element.innerHTML = "";
         const cursor = document.createElement("span");
         cursor.className = "typing-cursor";
@@ -37,9 +149,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 const span = document.createTextNode((i > 0 ? " " : "") + words[i]);
                 element.insertBefore(span, cursor);
                 i++;
-
                 const lastWord = words[i - 1];
-                const pause = (lastWord.includes(".") || lastWord.includes("\n") || lastWord.includes("!") || lastWord.includes("?")) ? 75 : speed;
+                const pause = (lastWord.includes(".") || lastWord.includes("\n") || lastWord.includes("!") || lastWord.includes("?")) ? 45 : speed;
                 setTimeout(step, pause);
             } else {
                 cursor.remove();
@@ -66,8 +177,8 @@ document.addEventListener("DOMContentLoaded", function () {
             if (data.success && data.insight) {
                 currentInsight = data.insight;
                 content.style.display = "block";
-                // Stream initial 5-7 sentence insight with typewriter
-                typeWriter(paragraph, data.insight, 15);
+                // Render as structured 5-6 bullet points with typewriter
+                renderBulletedTypewriter(paragraph, data.insight);
             } else {
                 if (emptyBox) {
                     emptyBox.textContent = data.error || "No measurement records available yet.";
@@ -99,7 +210,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Add user question bubble to thread
         const userBubble = document.createElement("div");
-        userBubble.style.cssText = "align-self: flex-end; max-width: 85%; background: #087E75; color: white; padding: 10px 15px; border-radius: 12px 12px 2px 12px; font-size: 13.5px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); animation: fadeIn 0.2s ease-in;";
+        userBubble.style.cssText = "align-self: flex-end; max-width: 85%; background: linear-gradient(135deg, #087f78, #0f766e); color: white; padding: 10px 16px; border-radius: 14px 14px 2px 14px; font-size: 13.5px; box-shadow: 0 4px 10px rgba(8, 127, 120, 0.15); animation: fadeIn 0.2s ease-in;";
         userBubble.innerHTML = "<strong>You:</strong> " + escapeHtml(question);
         qaThread.appendChild(userBubble);
 
@@ -121,12 +232,18 @@ document.addEventListener("DOMContentLoaded", function () {
             if (qaSpinner) qaSpinner.style.display = "none";
             askBtn.disabled = false;
 
+            const isWarning = question.toLowerCase().includes("dizzy") ||
+                              question.toLowerCase().includes("dizziness") ||
+                              (data.answer && data.answer.includes("⚠️"));
+
             const aiBubble = document.createElement("div");
-            aiBubble.style.cssText = "align-self: flex-start; max-width: 90%; background: #ffffff; color: #1e293b; border: 1px solid #bbf7d0; padding: 14px 18px; border-radius: 12px 12px 12px 2px; font-size: 13.5px; line-height: 1.7; box-shadow: 0 2px 8px rgba(0,0,0,0.04); animation: fadeIn 0.25s ease-in;";
+            aiBubble.style.cssText = `align-self: flex-start; max-width: 92%; background: ${isWarning ? '#fffbeb' : '#ffffff'}; color: #1e293b; border: 1.5px solid ${isWarning ? '#f59e0b' : '#bbf7d0'}; padding: 14px 18px; border-radius: 14px 14px 14px 2px; font-size: 13.5px; line-height: 1.7; box-shadow: 0 4px 12px rgba(0,0,0,0.04); animation: fadeIn 0.25s ease-in;`;
 
             const headerDiv = document.createElement("div");
             headerDiv.style.cssText = "display: flex; align-items: center; gap: 6px; margin-bottom: 8px;";
-            headerDiv.innerHTML = "<strong style='color: #065f46;'>✨ MediTrust AI Assistant</strong>";
+            headerDiv.innerHTML = isWarning 
+                ? "<strong style='color: #b45309;'>⚠️ MediTrust Clinical Safety Guidance</strong>"
+                : "<strong style='color: #065f46;'>✨ MediTrust Clinical Intelligence</strong>";
             aiBubble.appendChild(headerDiv);
 
             const textSpan = document.createElement("div");
@@ -134,8 +251,7 @@ document.addEventListener("DOMContentLoaded", function () {
             qaThread.appendChild(aiBubble);
 
             if (data.success && data.answer) {
-                // Stream follow-up answer line by line
-                typeWriter(textSpan, data.answer, 15);
+                typeWriter(textSpan, data.answer, 14);
             } else {
                 textSpan.innerHTML = "<span style='color: #dc2626;'>Could not answer question: " + escapeHtml(data.error || "Unknown error") + "</span>";
             }

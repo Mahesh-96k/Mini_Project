@@ -101,40 +101,184 @@ Medical report text:
         client.close()
 
 
+def _rule_based_medical_summary_fallback(extracted_data):
+    """
+    Intelligent clinical rule-based fallback when Gemini API key is missing or offline.
+    Evaluates extracted lab parameters, flags abnormalities, outlines potential disease possibilities,
+    and provides lifestyle and physician consultation guidance.
+    """
+    tests = extracted_data.get("tests", []) or []
+    primary_name = extracted_data.get("test_name")
+    primary_result = extracted_data.get("test_result")
+
+    all_test_items = []
+    if primary_name and primary_result:
+        all_test_items.append({"test_name": primary_name, "value": primary_result, "flag": ""})
+
+    for t in tests:
+        if isinstance(t, dict) and t.get("test_name"):
+            all_test_items.append({
+                "test_name": t.get("test_name", ""),
+                "value": f"{t.get('value', '')} {t.get('unit', '')}".strip(),
+                "flag": str(t.get("flag", "")).lower()
+            })
+
+    abnormal_items = []
+    disease_possibilities = []
+    lifestyle_tips = []
+
+    for item in all_test_items:
+        name = item["test_name"].lower()
+        val_str = item["value"].lower()
+        flag = item["flag"]
+
+        # 1. Hematology / Infection
+        if "wbc" in name or "leukocyte" in name:
+            if "high" in flag or any(num in val_str for num in ["11000", "12000", "13000", "14000", "15000", "16000"]):
+                abnormal_items.append(f"Elevated Total Leukocyte / WBC Count ({item['value']})")
+                disease_possibilities.append("Leukocytosis: commonly indicative of active bacterial or viral infection, systemic inflammatory response, or physiological tissue stress.")
+                lifestyle_tips.append("Stay well hydrated, ensure adequate bed rest, and monitor for accompanying fever or chills.")
+            elif "low" in flag:
+                abnormal_items.append(f"Low Total Leukocyte / WBC Count ({item['value']})")
+                disease_possibilities.append("Leukopenia: suggests potential viral suppression, bone marrow underactivity, or medication-related immune suppression.")
+
+        elif "hemoglobin" in name or "hb" in name:
+            if "low" in flag or any(num in val_str for num in ["7.", "8.", "9.", "10."]):
+                abnormal_items.append(f"Reduced Hemoglobin level ({item['value']})")
+                disease_possibilities.append("Anemia (e.g. Iron deficiency, nutritional, or chronic disease anemia): may cause tissue hypoxia, fatigue, or breathlessness.")
+                lifestyle_tips.append("Incorporate iron- and folate-rich foods (dark leafy greens, legumes, beets) and vitamin C to enhance iron absorption.")
+
+        elif "platelet" in name:
+            if "low" in flag or any(num in val_str for num in ["50000", "75000", "90000", "100000"]):
+                abnormal_items.append(f"Decreased Platelet count ({item['value']})")
+                disease_possibilities.append("Thrombocytopenia: potential causes include acute viral infection (such as Dengue or viral fever), drug reactions, or immune-mediated clearance.")
+                lifestyle_tips.append("Avoid vigorous contact activities; promptly report easy bruising or minor mucosal bleeding.")
+
+        # 2. Liver / Hepatic
+        elif "alt" in name or "sgpt" in name:
+            if "high" in flag or any(c in val_str for c in ["75", "80", "90", "100", "120"]):
+                abnormal_items.append(f"Elevated ALT (SGPT) ({item['value']})")
+                disease_possibilities.append("Hepatic inflammation: potential causes include non-alcoholic fatty liver disease (NAFLD/steatohepatitis), viral hepatitis, alcohol use, or medication-induced hepatic strain.")
+                lifestyle_tips.append("Adopt a liver-friendly diet low in refined carbohydrates and saturated fats; eliminate alcohol completely.")
+
+        elif "ggtp" in name or "ggt" in name:
+            if "high" in flag or any(c in val_str for c in ["100", "124", "150"]):
+                abnormal_items.append(f"Elevated GGTP ({item['value']})")
+                disease_possibilities.append("Biliary/hepatic enzyme elevation: frequently associated with cholestasis, bile duct irritation, fatty liver infiltration, or metabolic syndrome.")
+
+        elif "bilirubin" in name and "direct" not in name and "indirect" not in name:
+            if "high" in flag:
+                abnormal_items.append(f"Elevated Total Bilirubin ({item['value']})")
+                disease_possibilities.append("Hyperbilirubinemia (Jaundice): possible biliary obstruction, hepatic uptake dysfunction (e.g., Gilbert's syndrome), or hemolysis.")
+
+        # 3. Kidney / Renal & Metabolic
+        elif "uric" in name:
+            if "high" in flag or any(c in val_str for c in ["7.", "8.", "9.", "10."]):
+                abnormal_items.append(f"Elevated Serum Uric Acid ({item['value']})")
+                disease_possibilities.append("Hyperuricemia: heightened risk of gouty arthritis, joint inflammation, or urate renal calculi (kidney stones).")
+                lifestyle_tips.append("Drink 2.5 to 3 liters of water daily, restrict high-purine foods (red meat, seafood), and avoid sugary high-fructose beverages.")
+
+        elif "creatinine" in name:
+            if "high" in flag:
+                abnormal_items.append(f"Elevated Serum Creatinine ({item['value']})")
+                disease_possibilities.append("Altered Renal Filtration: potential acute or chronic kidney dysfunction, impaired clearance, or severe dehydration.")
+                lifestyle_tips.append("Ensure consistent hydration; strictly avoid non-steroidal anti-inflammatory drugs (NSAIDs) without clinical clearance.")
+
+        # 4. Infectious Profiles
+        elif "malaria" in name or "smear" in name:
+            if "positive" in val_str or "seen" in val_str:
+                abnormal_items.append(f"Positive Malaria Test ({item['value']})")
+                disease_possibilities.append("Active Malaria Parasitemia (Plasmodium infection): requires immediate antimalarial pharmacotherapy to prevent complications.")
+
+        elif "widal" in name or "typhoid" in name:
+            if "positive" in val_str or "1:160" in val_str or "1:320" in val_str:
+                abnormal_items.append(f"Reactive Typhoid / Widal Test ({item['value']})")
+                disease_possibilities.append("Enteric Fever (Typhoid): Salmonella enterica serovar Typhi infection, presenting with step-ladder fever and gastrointestinal symptoms.")
+
+        elif "dengue" in name:
+            if "positive" in val_str or "reactive" in val_str:
+                abnormal_items.append(f"Reactive Dengue Antigen/Antibody ({item['value']})")
+                disease_possibilities.append("Dengue Viral Fever: warrants strict platelet and hematocrit monitoring to guard against plasma leakage.")
+
+        # 5. Glycemic
+        elif "glucose" in name or "sugar" in name:
+            if "high" in flag or any(c in val_str for c in ["140", "160", "180", "200"]):
+                abnormal_items.append(f"Elevated Glucose level ({item['value']})")
+                disease_possibilities.append("Impaired Glycemic Control / Diabetes Mellitus: increases long-term microvascular and cardiovascular strain if unmanaged.")
+
+    # Assemble structured clinical executive summary
+    summary_lines = []
+    summary_lines.append("🔬 Chief Laboratory Observations:")
+    if abnormal_items:
+        for itm in abnormal_items[:4]:
+            summary_lines.append(f"  • {itm}")
+    else:
+        summary_lines.append("  • Major tested parameters fall within standard laboratory reference limits.")
+
+    summary_lines.append("\n🩺 Potential Clinical Conditions & Disease Considerations:")
+    if disease_possibilities:
+        for dp in disease_possibilities[:3]:
+            summary_lines.append(f"  • {dp}")
+    else:
+        summary_lines.append("  • No acute disease patterns or severe clinical anomalies detected in this panel.")
+
+    summary_lines.append("\n🥗 Supportive Lifestyle & Dietary Measures:")
+    if lifestyle_tips:
+        for lt in lifestyle_tips[:2]:
+            summary_lines.append(f"  • {lt}")
+    else:
+        summary_lines.append("  • Maintain balanced hydration, wholesome nutrient-dense nutrition, and regular physical activity.")
+
+    summary_lines.append("\n👨‍⚕️ Medical Consultation Guidance:")
+    summary_lines.append("  • Please share this report with your consulting physician or an authorized medical specialist for physical correlation, formal diagnostic confirmation, and personalized clinical management.")
+
+    return "\n".join(summary_lines)
+
+
 def summarize_medical_report(extracted_data):
     """
-    Generate a 6-10 line patient-friendly AI summary of the medical report.
-    Highlights abnormal/chief findings while skipping normal parameters and routine filler.
+    Generate a structured, patient-friendly AI clinical summary of the medical report.
+    Thoroughly evaluates all laboratory tests (Hematology, LFT, KFT, Lipids, Glycemic, Thyroid,
+    Infectious tests like Malaria/Typhoid/Dengue, Scan/Radiology findings).
+    Explicitly details out-of-range findings, outlines potential clinical disease possibilities
+    (differential diagnoses), provides actionable lifestyle/dietary guidance, and recommends doctor consultation.
     """
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
-        raise ValueError("GEMINI_API_KEY missing from .env")
+        return _rule_based_medical_summary_fallback(extracted_data)
 
-    client = genai.Client(
-        api_key=api_key,
-        http_options=types.HttpOptions(timeout=30000),
-    )
+    client = None
+    try:
+        client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(timeout=30000),
+        )
 
-    data_str = json.dumps(extracted_data, indent=2)
+        data_str = json.dumps(extracted_data, indent=2)
 
-    prompt = f"""
-You are an expert, compassionate clinical AI assistant for MediTrust.
-Provide a concise, patient-friendly medical summary of the following laboratory/diagnostic report.
+        prompt = f"""
+You are an expert, compassionate clinical AI specialist for MediTrust.
+Provide a structured, patient-friendly clinical executive summary of the following laboratory/diagnostic report.
 
-Target Length: Exactly 6 to 10 lines (or concise bullet points).
+Objectives:
+1. Examine all tested parameters (CBC/Hematology, Liver Function, Kidney Function, Lipid Panel, Blood Sugar/HbA1c, Thyroid, Electrolytes, Infectious panels such as Malaria, Typhoid, Dengue, or Imaging/Scan impressions).
+2. Highlight all abnormal, out-of-range, or clinically significant results in plain English.
+3. DISEASE POSSIBILITIES: For every abnormal or borderline finding, detail the potential clinical condition or disease possibilities (e.g. infection, hepatitis, hepatic steatosis/fatty liver, gout, nephritis, diabetes, hypothyroidism, malaria parasitemia, typhoid fever, etc.).
+4. LIFESTYLE & DIETARY MEASURES: Provide practical advice on what the patient should eat, drink, or adjust in their daily routine to support recovery or health maintenance.
+5. PHYSICIAN CONSULTATION: Clearly advise the patient to consult their physician or appropriate medical specialist (e.g., General Physician, Gastroenterologist, Nephrologist, Endocrinologist) for clinical correlation, formal diagnostic evaluation, and treatment.
 
-Guidelines:
-1. Focus primarily on abnormal, out-of-range, or clinically significant results.
-2. Ignore routine administrative filler, technician stamps, and standard normal parameters.
-3. Translate clinical terminology into plain, understandable English so the patient easily grasps what was tested and what the results suggest.
-4. Conclude with a helpful suggestion or topic the patient can discuss with their consulting doctor.
-5. Strictly adhere to an informational tone: do NOT diagnose diseases or prescribe medications.
+Format the output clearly into 4 structured sections:
+🔬 Chief Laboratory Observations (abnormal or notable test readings)
+🩺 Potential Clinical Conditions & Disease Considerations (plausible disease/condition reasons)
+🥗 Supportive Lifestyle & Dietary Measures (what to eat, drink, or lifestyle habits)
+👨‍⚕️ Medical Consultation Guidance (when and who to consult)
+
+Tone: Clinically accurate, informative, and empathetic. Emphasize that these are clinical possibilities to discuss with their doctor, not self-treatment directives.
 
 Report Data:
 {data_str}
 """
 
-    try:
         response = client.models.generate_content(
             model="gemini-2.5-flash",
             contents=prompt,
@@ -142,9 +286,14 @@ Report Data:
                 temperature=0.2,
             ),
         )
-        return response.text.strip()
+        ans = response.text.strip()
+        return ans if ans else _rule_based_medical_summary_fallback(extracted_data)
+
+    except Exception:
+        return _rule_based_medical_summary_fallback(extracted_data)
     finally:
-        client.close()
+        if client:
+            client.close()
 
 
 if __name__ == "__main__":

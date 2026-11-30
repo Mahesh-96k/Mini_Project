@@ -617,12 +617,18 @@
             <span class="brand-pill">M</span>
             <span>MediTrust<small style="font-size: 12px; font-weight: 600; color: #64748b; margin-left: 6px;">ANALYSIS DETAILS</small></span>
         </a>
-        <div style="display: flex; gap: 10px;">
-            <a href="{{ url_for('my_analyses') }}" class="btn-secondary">
-                ← Back to History
-            </a>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <a href="{{ url_for('dashboard') }}" class="btn-secondary">
                 ⌂ Dashboard
+            </a>
+            <a href="{{ url_for('health_manager') }}" class="btn-secondary">
+                ♥ Health Manager
+            </a>
+            <a href="{{ url_for('verify_document') }}" class="btn-secondary">
+                ✓ Verify Document
+            </a>
+            <a href="{{ url_for('my_analyses') }}" class="btn-secondary">
+                ◷ Analysis History
             </a>
         </div>
     </header>

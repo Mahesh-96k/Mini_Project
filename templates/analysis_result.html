@@ -617,7 +617,13 @@
             <span class="brand-pill">M</span>
             <span>MediTrust<small style="font-size: 12px; font-weight: 600; color: #64748b; margin-left: 6px;">VERIFICATION ENGINE</small></span>
         </a>
-        <div style="display: flex; gap: 10px;">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <a href="{{ url_for('dashboard') }}" class="btn-secondary">
+                ⌂ Dashboard
+            </a>
+            <a href="{{ url_for('health_manager') }}" class="btn-secondary">
+                ♥ Health Manager
+            </a>
             <a href="{{ url_for('verify_document') }}" class="btn-secondary">
                 + Verify Another File
             </a>

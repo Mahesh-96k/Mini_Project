@@ -1,39 +1,74 @@
-
 from pathlib import Path
-
+import os
 import pymupdf
 import pytesseract
 from PIL import Image
 
-
-# Tesseract installation on your Windows laptop
+# Tesseract installation on Windows
 pytesseract.pytesseract.tesseract_cmd = (
     r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 )
 
+IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff"}
+SUPPORTED_EXTENSIONS = IMAGE_EXTENSIONS.union({".pdf"})
 
-def extract_pdf_text(pdf_path):
-    """
-    Extract text from each PDF page.
-    Use OCR when a page has no embedded text.
-    """
 
-    path = Path(pdf_path)
+def extract_document_text(file_path):
+    """
+    Extract text from PDF pages or direct images (PNG, JPG, JPEG, WEBP, etc.).
+    Uses PyMuPDF with Tesseract OCR fallback for PDFs, and direct Tesseract OCR for images.
+    """
+    path = Path(file_path)
 
     if not path.is_file():
         raise FileNotFoundError(f"File not found: {path}")
 
-    if path.suffix.lower() != ".pdf":
-        raise ValueError("This function currently accepts PDF files only.")
+    ext = path.suffix.lower()
+    if ext not in SUPPORTED_EXTENSIONS:
+        raise ValueError(
+            f"Unsupported file extension '{ext}'. Accepted formats are PDF, PNG, JPG, JPEG, and WEBP."
+        )
 
     extracted_pages = []
 
+    # CASE 1: DIRECT IMAGE EXTRACTION (Screenshots, Scans, Camera Photos)
+    if ext in IMAGE_EXTENSIONS:
+        try:
+            with Image.open(path) as image:
+                # Convert palette, RGBA, or CMYK to RGB
+                if image.mode not in ("RGB", "L"):
+                    image = image.convert("RGB")
+
+                text = pytesseract.image_to_string(
+                    image,
+                    lang="eng",
+                ).strip()
+
+                method = f"Tesseract OCR ({ext.upper().replace('.', '')})"
+
+                extracted_pages.append({
+                    "page": 1,
+                    "text": text,
+                    "method": method,
+                    "needs_review": not bool(text),
+                })
+        except Exception as error:
+            extracted_pages.append({
+                "page": 1,
+                "text": "",
+                "method": f"OCR Error: {error}",
+                "needs_review": True,
+            })
+
+        return extracted_pages
+
+    # CASE 2: PDF DOCUMENT EXTRACTION
     with pymupdf.open(path) as pdf:
         for page_number, page in enumerate(pdf, start=1):
             text = page.get_text("text").strip()
             method = "PyMuPDF"
 
-            # Fall back to OCR when no embedded text is available.
+            # Fall back to OCR when no embedded text is available on the PDF page.
             if not text:
                 pix = page.get_pixmap(
                     matrix=pymupdf.Matrix(2, 2),
@@ -63,11 +98,15 @@ def extract_pdf_text(pdf_path):
     return extracted_pages
 
 
+# Backward-compatible alias
+extract_pdf_text = extract_document_text
+
+
 if __name__ == "__main__":
-    pdf_path = input("Enter the path to a PDF: ").strip().strip('"')
+    file_path = input("Enter the path to a PDF or Image: ").strip().strip('"')
 
     try:
-        pages = extract_pdf_text(pdf_path)
+        pages = extract_document_text(file_path)
 
         for page in pages:
             print(f"\n--- Page {page['page']} ({page['method']}) ---")

@@ -7,9 +7,9 @@ from document_analyzer import analyze_document
 from fraud_detector import analyze_report
 
 
-def run_analysis(pdf_path):
-    print("\nStep 1: Extracting PDF text...")
-    pages = extract_pdf_text(pdf_path)
+def run_analysis(file_path):
+    print("\nStep 1: Extracting document / image text...")
+    pages = extract_pdf_text(file_path)
 
     for page in pages:
         print(
@@ -58,7 +58,7 @@ def run_analysis(pdf_path):
 
     return {
         "status": status,
-        "source_file": Path(pdf_path).name,
+        "source_file": Path(file_path).name,
         "pages": pages,
         "extracted_data": extracted_data,
         "fraud_analysis": fraud_result,

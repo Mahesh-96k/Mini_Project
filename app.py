@@ -1,7 +1,7 @@
 
 import os
 import tempfile
-
+import mimetypes
 import uuid
 import hashlib
 import json
@@ -2167,9 +2167,16 @@ def my_analyses():
 
         analyses = cursor.fetchall()
 
+        cursor.execute("SELECT full_name, global_pid FROM patients WHERE user_id = %s", (session["user_id"],))
+        p_row = cursor.fetchone()
+        full_name = p_row.get("full_name") if p_row else session.get("username", "Patient")
+        global_pid = p_row.get("global_pid") if p_row else "PI100"
+
         return render_template(
             "my_analyses.html",
             analyses=analyses,
+            full_name=full_name,
+            global_pid=global_pid,
         )
 
     except mysql.connector.Error:
@@ -2263,10 +2270,17 @@ def analysis_details(analysis_id):
         )
         demo_hospitals = cursor.fetchall()
 
+        cursor.execute("SELECT full_name, global_pid FROM patients WHERE user_id = %s", (session["user_id"],))
+        p_row = cursor.fetchone()
+        full_name = p_row.get("full_name") if p_row else session.get("username", "Patient")
+        global_pid = p_row.get("global_pid") if p_row else "PI100"
+
         return render_template(
             "analysis_details.html",
             analysis=analysis,
             demo_hospitals=demo_hospitals,
+            full_name=full_name,
+            global_pid=global_pid,
         )
 
 
@@ -2897,10 +2911,11 @@ def view_authorized_document(request_id):
             connection.close()
 
     # Only generated filenames are accepted; never use a user-supplied path.
+    allowed_exts = (".pdf", ".png", ".jpg", ".jpeg", ".webp")
     if (
         not stored_file_name
         or os.path.basename(stored_file_name) != stored_file_name
-        or not stored_file_name.endswith(".pdf")
+        or not any(stored_file_name.lower().endswith(ext) for ext in allowed_exts)
     ):
         return "Stored document reference is invalid.", 404
 
@@ -2909,13 +2924,17 @@ def view_authorized_document(request_id):
     )
 
     if not os.path.isfile(private_file_path):
-        return "The original PDF is not available in private storage.", 404
+        return "The original document is not available in private storage.", 404
+
+    doc_ext = os.path.splitext(stored_file_name)[1].lower()
+    guessed_mime, _ = mimetypes.guess_type(stored_file_name)
+    mimetype = guessed_mime or ("application/pdf" if doc_ext == ".pdf" else "image/png")
 
     return send_file(
         private_file_path,
-        mimetype="application/pdf",
+        mimetype=mimetype,
         as_attachment=False,
-        download_name="medical_report.pdf",
+        download_name=f"medical_report{doc_ext}",
         conditional=True,
         max_age=0,
     )
@@ -2932,25 +2951,56 @@ def logout():
 @patient_required
 def verify_document():
     if request.method == "GET":
-        return render_template("verify_document.html")
+        connection = None
+        cursor = None
+        full_name = session.get("username", "Patient")
+        global_pid = "PI100"
+        try:
+            connection = get_connection()
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute("SELECT full_name, global_pid FROM patients WHERE user_id = %s", (session["user_id"],))
+            p_row = cursor.fetchone()
+            if p_row:
+                full_name = p_row.get("full_name") or full_name
+                global_pid = p_row.get("global_pid") or global_pid
+        except Exception:
+            pass
+        finally:
+            if cursor: cursor.close()
+            if connection: connection.close()
+
+        return render_template("verify_document.html", full_name=full_name, global_pid=global_pid)
 
     uploaded_file = request.files.get("report")
 
     if not uploaded_file or not uploaded_file.filename:
-        flash("Please select a PDF report.")
+        flash("Please select a medical report file (PDF or Image).")
         return redirect(url_for("verify_document"))
 
     safe_name = secure_filename(uploaded_file.filename)
-    if not safe_name or not safe_name.lower().endswith(".pdf"):
-        flash("Only PDF files are allowed.")
+    allowed_exts = {".pdf", ".png", ".jpg", ".jpeg", ".webp"}
+    file_ext = os.path.splitext(safe_name)[1].lower() if safe_name else ""
+
+    if not safe_name or file_ext not in allowed_exts:
+        flash("Unsupported file format. Please upload a PDF, PNG, JPG, JPEG, or WEBP document.")
         return redirect(url_for("verify_document"))
 
     uploaded_file.stream.seek(0)
-    signature = uploaded_file.stream.read(5)
+    signature = uploaded_file.stream.read(16)
     uploaded_file.stream.seek(0)
 
-    if signature != b"%PDF-":
-        flash("The selected file does not appear to be a valid PDF.")
+    is_valid = False
+    if file_ext == ".pdf" and signature.startswith(b"%PDF-"):
+        is_valid = True
+    elif file_ext == ".png" and signature.startswith(b"\x89PNG"):
+        is_valid = True
+    elif file_ext in (".jpg", ".jpeg") and signature.startswith(b"\xff\xd8\xff"):
+        is_valid = True
+    elif file_ext == ".webp" and (b"WEBP" in signature or signature.startswith(b"RIFF")):
+        is_valid = True
+
+    if not is_valid:
+        flash(f"The selected file does not appear to be a valid {file_ext.upper().replace('.', '')} file.")
         return redirect(url_for("verify_document"))
 
     temporary_path = None
@@ -2959,12 +3009,12 @@ def verify_document():
 
     try:
         with tempfile.NamedTemporaryFile(
-            mode="wb", suffix=".pdf", delete=False
+            mode="wb", suffix=file_ext, delete=False
         ) as temporary_file:
             temporary_path = temporary_file.name
             uploaded_file.save(temporary_path)
 
-        # Analyze the original PDF before moving it.
+        # Analyze the document or image
         result = run_analysis(temporary_path)
 
         connection = get_connection()
@@ -2973,7 +3023,7 @@ def verify_document():
         try:
             cursor.execute(
                 """
-                SELECT patient_id
+                SELECT patient_id, full_name, global_pid
                 FROM patients
                 WHERE user_id = %s
                 """,
@@ -2993,13 +3043,13 @@ def verify_document():
         )
 
         internal_reference = generate_internal_reference()
-        stored_file_name = f"{uuid.uuid4().hex}.pdf"
+        stored_file_name = f"{uuid.uuid4().hex}{file_ext}"
         private_file_path = os.path.join(
             PRIVATE_UPLOAD_DIR, stored_file_name
         )
         file_sha256 = calculate_file_sha256(temporary_path)
 
-        # Move the PDF to private storage before recording its filename.
+        # Move the document or image to private storage before recording its filename.
         os.replace(temporary_path, private_file_path)
         temporary_path = None
 
@@ -3028,13 +3078,13 @@ def verify_document():
         except Exception:
             connection.rollback()
 
-            # Remove the PDF when the database save fails.
+            # Remove the file when the database save fails.
             if os.path.exists(private_file_path):
                 try:
                     os.remove(private_file_path)
                 except OSError:
                     app.logger.exception(
-                        "Could not remove PDF after database failure"
+                        "Could not remove document after database failure"
                     )
             raise
 
@@ -3044,6 +3094,11 @@ def verify_document():
 
         return render_template(
             "analysis_result.html",
+            result=result,
+            original_filename=safe_name,
+            full_name=patient.get("full_name"),
+            global_pid=patient.get("global_pid"),
+        )
             result=result,
             original_filename=safe_name,
         )

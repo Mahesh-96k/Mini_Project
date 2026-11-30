@@ -9,6 +9,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const category = configEl.dataset.category || "blood_pressure";
     const spinner = document.getElementById("aiInsightSpinner");
+    const spinnerText = document.getElementById("aiInsightSpinnerText");
+    const spinnerIcon = document.getElementById("aiInsightSpinnerIcon");
+    const timerText = document.getElementById("aiInsightTimer");
     const content = document.getElementById("aiInsightContent");
     const emptyBox = document.getElementById("aiInsightEmpty");
     const paragraph = document.getElementById("aiInsightParagraph");
@@ -17,8 +20,12 @@ document.addEventListener("DOMContentLoaded", function () {
     const questionInput = document.getElementById("aiFollowupInput");
     const qaThread = document.getElementById("aiQaThread");
     const qaSpinner = document.getElementById("aiQaSpinner");
+    const qaSpinnerText = document.getElementById("aiQaSpinnerText");
 
     let currentInsight = "";
+    let insightTimerInterval = null;
+    let insightStepInterval = null;
+    let qaStepInterval = null;
 
     // Parse and render formatted bullet points with typewriter animation
     function renderBulletedTypewriter(container, rawText, onComplete = null) {
@@ -160,11 +167,73 @@ document.addEventListener("DOMContentLoaded", function () {
         step();
     }
 
+    const insightMilestones = [
+        { text: "💾 Decoding biometric readings & fetching historical database logs...", icon: "💾" },
+        { text: "📊 Analyzing previous records & chronological trend patterns...", icon: "📊" },
+        { text: "🩺 Cross-referencing clinical reference intervals & organ workload...", icon: "🩺" },
+        { text: "🥗 Synthesizing personalized lifestyle, hydration & dietary steps...", icon: "🥗" },
+        { text: "👨‍⚕️ Evaluating severity boundaries & doctor consultation guidance...", icon: "👨‍⚕️" },
+        { text: "✨ Finalizing 5–6 key clinical points... almost ready!", icon: "✨" }
+    ];
+
+    function stopInsightBuffering() {
+        if (insightTimerInterval) {
+            clearInterval(insightTimerInterval);
+            insightTimerInterval = null;
+        }
+        if (insightStepInterval) {
+            clearInterval(insightStepInterval);
+            insightStepInterval = null;
+        }
+    }
+
+    function startInsightBuffering() {
+        stopInsightBuffering();
+
+        if (spinnerText) {
+            spinnerText.textContent = insightMilestones[0].text;
+            spinnerText.style.opacity = 1;
+        }
+        if (spinnerIcon) {
+            spinnerIcon.textContent = insightMilestones[0].icon;
+        }
+        if (timerText) {
+            timerText.textContent = "Analyzing: 1s";
+        }
+
+        let elapsedSeconds = 1;
+        insightTimerInterval = setInterval(function () {
+            elapsedSeconds++;
+            if (timerText) {
+                timerText.textContent = "Analyzing: " + elapsedSeconds + "s";
+            }
+        }, 1000);
+
+        let stepIdx = 0;
+        insightStepInterval = setInterval(function () {
+            stepIdx++;
+            if (stepIdx < insightMilestones.length) {
+                if (spinnerText) {
+                    spinnerText.style.opacity = 0;
+                    setTimeout(function () {
+                        spinnerText.textContent = insightMilestones[stepIdx].text;
+                        if (spinnerIcon) spinnerIcon.textContent = insightMilestones[stepIdx].icon;
+                        spinnerText.style.opacity = 1;
+                    }, 200);
+                }
+            } else {
+                clearInterval(insightStepInterval);
+            }
+        }, 1800);
+    }
+
     function loadInsight() {
         if (!spinner || !content) return;
         spinner.style.display = "block";
         content.style.display = "none";
         if (emptyBox) emptyBox.style.display = "none";
+
+        startInsightBuffering();
 
         fetch("/api/health-insights/generate", {
             method: "POST",
@@ -173,6 +242,7 @@ document.addEventListener("DOMContentLoaded", function () {
         })
         .then(res => res.json())
         .then(data => {
+            stopInsightBuffering();
             spinner.style.display = "none";
             if (data.success && data.insight) {
                 currentInsight = data.insight;
@@ -187,6 +257,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         })
         .catch(err => {
+            stopInsightBuffering();
             spinner.style.display = "none";
             if (emptyBox) {
                 emptyBox.textContent = "Unable to load AI insight at this moment.";
@@ -200,6 +271,13 @@ document.addEventListener("DOMContentLoaded", function () {
             loadInsight();
         });
     }
+
+    const qaMilestones = [
+        "💬 Reviewing query context & previous clinical insight...",
+        "🩺 Checking symptom safety thresholds (dizziness, spikes, drops)...",
+        "🥗 Evaluating dietary & hydration recommendations...",
+        "✨ Formulating personalized clinical safety response..."
+    ];
 
     function handleAsk() {
         const question = (questionInput ? questionInput.value : "").trim();
@@ -216,7 +294,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
         questionInput.value = "";
         askBtn.disabled = true;
-        if (qaSpinner) qaSpinner.style.display = "block";
+
+        if (qaSpinner) {
+            qaSpinner.style.display = "block";
+            if (qaSpinnerText) {
+                qaSpinnerText.textContent = qaMilestones[0];
+            }
+            let qaStepIdx = 0;
+            if (qaStepInterval) clearInterval(qaStepInterval);
+            qaStepInterval = setInterval(function () {
+                qaStepIdx++;
+                if (qaStepIdx < qaMilestones.length) {
+                    if (qaSpinnerText) qaSpinnerText.textContent = qaMilestones[qaStepIdx];
+                } else {
+                    clearInterval(qaStepInterval);
+                }
+            }, 1600);
+        }
 
         fetch("/api/health-insights/ask", {
             method: "POST",
@@ -229,6 +323,7 @@ document.addEventListener("DOMContentLoaded", function () {
         })
         .then(res => res.json())
         .then(data => {
+            if (qaStepInterval) clearInterval(qaStepInterval);
             if (qaSpinner) qaSpinner.style.display = "none";
             askBtn.disabled = false;
 
@@ -257,6 +352,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         })
         .catch(err => {
+            if (qaStepInterval) clearInterval(qaStepInterval);
             if (qaSpinner) qaSpinner.style.display = "none";
             askBtn.disabled = false;
             const errBubble = document.createElement("div");

@@ -3099,9 +3099,6 @@ def verify_document():
             full_name=patient.get("full_name"),
             global_pid=patient.get("global_pid"),
         )
-            result=result,
-            original_filename=safe_name,
-        )
 
     except Exception:
         app.logger.exception("Medical document analysis failed")

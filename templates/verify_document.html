@@ -21,19 +21,26 @@
             border: 2px dashed #99f6e4;
             border-radius: 18px;
             background: #f0fdfa;
-            transition: all 0.2s ease;
+            transition: all 0.25s ease;
             position: relative;
+            cursor: pointer;
         }
 
-        .upload-box:hover {
+        .upload-box:hover, .upload-box.drag-over {
             border-color: #087f78;
             background: #e6f6f4;
+            box-shadow: 0 0 0 4px rgba(8, 127, 120, 0.1);
         }
 
         .upload-box-icon {
             font-size: 42px;
             margin-bottom: 12px;
             display: inline-block;
+            transition: transform 0.2s ease;
+        }
+
+        .upload-box:hover .upload-box-icon {
+            transform: scale(1.08);
         }
 
         .file-format-pills {
@@ -55,15 +62,100 @@
         }
 
         .upload-box input[type="file"] {
-            margin-top: 18px;
-            max-width: 420px;
-            padding: 10px;
-            background: white;
-            border: 1px solid #ccfbf1;
-            border-radius: 10px;
-            font-size: 13.5px;
-            color: #1e293b;
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
             cursor: pointer;
+        }
+
+        /* Selected file preview card */
+        .selected-file-card {
+            display: none;
+            margin: 20px 0 24px;
+            padding: 16px 20px;
+            background: #f8fafc;
+            border: 1.5px solid #0d9488;
+            border-radius: 14px;
+            align-items: center;
+            gap: 16px;
+            text-align: left;
+            animation: popIn 0.25s ease-out;
+        }
+
+        .selected-file-preview {
+            width: 56px;
+            height: 56px;
+            border-radius: 10px;
+            object-fit: cover;
+            border: 1px solid #e2e8f0;
+            background: white;
+            display: none;
+        }
+
+        .selected-file-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 10px;
+            background: #ccfbf1;
+            color: #0f766e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            flex-shrink: 0;
+        }
+
+        .selected-file-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .selected-file-name {
+            font-weight: 700;
+            font-size: 14px;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .selected-file-meta {
+            font-size: 12.5px;
+            color: #64748b;
+            margin-top: 3px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .selected-file-badge {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 1px 8px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 11px;
+        }
+
+        .change-file-btn {
+            background: white;
+            border: 1px solid #cbd5e1;
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #334155;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .change-file-btn:hover {
+            border-color: #0f766e;
+            color: #0f766e;
+            background: #f0fdfa;
         }
 
         .notice-panel {
@@ -81,13 +173,18 @@
         @keyframes spin {
             to { transform: rotate(360deg); }
         }
+        @keyframes pulseRing {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.15); opacity: 0.3; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
         @keyframes popIn {
-            from { opacity: 0; transform: scale(0.92); }
+            from { opacity: 0; transform: scale(0.94); }
             to { opacity: 1; transform: scale(1); }
         }
-        @keyframes indeterminate {
+        @keyframes progressIndeterminate {
             0% { transform: translateX(-100%); width: 35%; }
-            50% { transform: translateX(80%); width: 60%; }
+            50% { transform: translateX(80%); width: 55%; }
             100% { transform: translateX(250%); width: 35%; }
         }
         .spinner-ring {
@@ -98,11 +195,18 @@
             border-radius: 50%;
             animation: spin 1s linear infinite;
         }
+        .pulse-halo {
+            position: absolute;
+            inset: -8px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(13, 148, 136, 0.3) 0%, rgba(13, 148, 136, 0) 70%);
+            animation: pulseRing 2s ease-in-out infinite;
+        }
         .progress-bar-indeterminate {
             height: 100%;
-            background: linear-gradient(90deg, #087f78, #14b8a6);
+            background: linear-gradient(90deg, #087f78, #14b8a6, #2dd4bf);
             border-radius: 999px;
-            animation: indeterminate 1.8s infinite ease-in-out;
+            animation: progressIndeterminate 1.8s infinite ease-in-out;
         }
     </style>
 </head>
@@ -212,15 +316,16 @@
                 {% endwith %}
 
                 <div class="feature-card" style="background: white; border: 1px solid #e2e8f0; border-radius: 20px; padding: 32px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);">
-                    <form method="POST" action="{{ url_for('verify_document') }}" enctype="multipart/form-data">
+                    <form id="verifyUploadForm" method="POST" action="{{ url_for('verify_document') }}" enctype="multipart/form-data">
                         
-                        <div class="upload-box">
-                            <span class="upload-box-icon">📑</span>
-                            <h3 style="margin: 0 0 6px; font-size: 18px; font-weight: 700; color: #0f172a;">
-                                Select a medical report file
+                        <!-- DROPZONE / UPLOAD BOX -->
+                        <div class="upload-box" id="uploadDropZone">
+                            <span class="upload-box-icon" id="uploadBoxIcon">📑</span>
+                            <h3 style="margin: 0 0 6px; font-size: 18px; font-weight: 700; color: #0f172a;" id="uploadBoxTitle">
+                                Drag &amp; drop your medical report here
                             </h3>
-                            <p style="margin: 0; color: #64748b; font-size: 13.5px;">
-                                PDF document or image screenshot &middot; Maximum size: 10 MB
+                            <p style="margin: 0; color: #64748b; font-size: 13.5px;" id="uploadBoxSub">
+                                Or click to browse &middot; PDF document or image screenshot &middot; Max 10 MB
                             </p>
 
                             <div class="file-format-pills">
@@ -231,13 +336,28 @@
                             </div>
 
                             <input type="file"
+                                   id="reportFileInput"
                                    name="report"
                                    accept=".pdf,.png,.jpg,.jpeg,.webp,image/*,application/pdf"
                                    required>
                         </div>
 
-                        <button class="button button-primary button-full" type="submit" style="min-height: 50px; font-size: 15px;">
-                            <span>✨ Analyze &amp; Verify Report</span> &rarr;
+                        <!-- SELECTED FILE PREVIEW CARD -->
+                        <div class="selected-file-card" id="selectedFileCard">
+                            <img class="selected-file-preview" id="imagePreviewThumb" alt="Upload Preview">
+                            <div class="selected-file-icon" id="pdfIconThumb">📑</div>
+                            <div class="selected-file-info">
+                                <div class="selected-file-name" id="selectedFileName">filename.ext</div>
+                                <div class="selected-file-meta">
+                                    <span class="selected-file-badge" id="selectedFileBadge">PDF</span>
+                                    <span id="selectedFileSize">0 KB</span>
+                                </div>
+                            </div>
+                            <button type="button" class="change-file-btn" id="changeFileBtn">Change File</button>
+                        </div>
+
+                        <button class="button button-primary button-full" id="submitVerifyBtn" type="submit" style="min-height: 52px; font-size: 15px; font-weight: 700;">
+                            <span id="submitBtnText">✨ Analyze &amp; Verify Report</span> &rarr;
                         </button>
                     </form>
 
@@ -255,77 +375,196 @@
 </div>
 
 <!-- FULLSCREEN BUFFERING / LOADING OVERLAY -->
-<div id="loadingOverlay" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 9999; justify-content: center; align-items: center; padding: 20px;">
-    <div style="background: white; border-radius: 24px; padding: 40px 36px; max-width: 460px; width: 100%; text-align: center; box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.4); animation: popIn 0.3s ease-out;">
+<div id="loadingOverlay" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); z-index: 99999; justify-content: center; align-items: center; padding: 20px;">
+    <div style="background: white; border-radius: 28px; padding: 44px 38px; max-width: 480px; width: 100%; text-align: center; box-shadow: 0 30px 70px -15px rgba(0, 0, 0, 0.5); animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);">
         
-        <!-- Animated Spinner / Pulse -->
-        <div style="position: relative; width: 80px; height: 80px; margin: 0 auto 24px;">
+        <!-- Animated Scanner & Pulse Halo -->
+        <div style="position: relative; width: 88px; height: 88px; margin: 0 auto 26px;">
+            <div class="pulse-halo"></div>
             <div class="spinner-ring"></div>
-            <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 30px;">
-                📑
+            <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 34px;">
+                <span id="loadingCenterIcon">🔬</span>
             </div>
         </div>
 
-        <h3 style="margin: 0 0 10px 0; font-size: 21px; font-weight: 800; color: #0f172a;">Analyzing Document &amp; Tests</h3>
+        <h3 style="margin: 0 0 6px 0; font-size: 22px; font-weight: 800; color: #0f172a;">Analyzing Document &amp; Tests</h3>
         
-        <!-- Dynamic Status Text -->
-        <div id="loadingStatusText" style="min-height: 48px; display: flex; align-items: center; justify-content: center; font-size: 14.5px; font-weight: 600; color: #087f78; transition: opacity 0.25s ease; line-height: 1.5; padding: 4px 8px;">
+        <!-- Active Target File Pill -->
+        <div style="margin: 0 auto 18px; display: inline-flex; align-items: center; gap: 8px; background: #f0fdfa; border: 1px solid #99f6e4; padding: 4px 14px; border-radius: 20px; font-size: 12.5px; color: #0f766e; font-weight: 600; max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+            <span id="loadingFileBadge">📄 Medical Document</span>
+        </div>
+
+        <!-- Dynamic Clinical Status Text -->
+        <div id="loadingStatusText" style="min-height: 52px; display: flex; align-items: center; justify-content: center; font-size: 14.5px; font-weight: 600; color: #087f78; transition: opacity 0.25s ease; line-height: 1.5; padding: 4px 12px;">
             Reading and parsing document pages / images...
         </div>
 
         <!-- Progress Bar -->
-        <div style="width: 100%; height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 20px 0 18px;">
+        <div style="width: 100%; height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 18px 0 14px; position: relative;">
             <div class="progress-bar-indeterminate"></div>
         </div>
 
-        <p style="margin: 0; font-size: 12.5px; color: #64748b; line-height: 1.5;">
-            Our AI models are performing clinical and fraud screening. Please do not close this window.
-        </p>
+        <!-- Live Elapsed Seconds Counter -->
+        <div style="display: flex; justify-content: space-between; font-size: 12px; color: #64748b; font-weight: 600; margin-bottom: 20px; padding: 0 4px;">
+            <span>AI Verification Engine</span>
+            <span id="loadingTimer">Processing: 1s</span>
+        </div>
+
+        <!-- Safety Notice -->
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 14px; font-size: 12px; color: #64748b; line-height: 1.5;">
+            🛡️ Encrypted HIPAA-aligned processing &middot; Please keep this window open while verification completes.
+        </div>
     </div>
 </div>
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-    const form = document.querySelector("form");
-    const fileInput = document.querySelector("input[name='report']");
+    const uploadForm = document.getElementById("verifyUploadForm");
+    const fileInput = document.getElementById("reportFileInput");
+    const dropZone = document.getElementById("uploadDropZone");
+    const submitBtn = document.getElementById("submitVerifyBtn");
+    const submitBtnText = document.getElementById("submitBtnText");
     const overlay = document.getElementById("loadingOverlay");
     const statusText = document.getElementById("loadingStatusText");
-    const submitBtn = document.querySelector("button[type='submit']");
+    const timerText = document.getElementById("loadingTimer");
+    const fileBadge = document.getElementById("loadingFileBadge");
+    const centerIcon = document.getElementById("loadingCenterIcon");
 
-    const statusMessages = [
-        "📑 Reading document or image file...",
-        "🔍 Running Tesseract OCR & extracting medical text...",
-        "🤖 Gemini AI analyzing clinical metrics & laboratory tests...",
-        "🩺 Evaluating biological plausibility & disease possibilities...",
-        "🛡️ Cross-referencing fraud patterns & chronology...",
-        "✨ Compiling verification findings... almost there!"
+    const fileCard = document.getElementById("selectedFileCard");
+    const fileNameEl = document.getElementById("selectedFileName");
+    const fileSizeEl = document.getElementById("selectedFileSize");
+    const fileBadgeEl = document.getElementById("selectedFileBadge");
+    const imagePreviewThumb = document.getElementById("imagePreviewThumb");
+    const pdfIconThumb = document.getElementById("pdfIconThumb");
+    const changeFileBtn = document.getElementById("changeFileBtn");
+
+    function formatFileSize(bytes) {
+        if (!bytes || bytes === 0) return "0 KB";
+        const k = 1024;
+        if (bytes < k * 1024) return (bytes / k).toFixed(1) + " KB";
+        return (bytes / (k * k)).toFixed(2) + " MB";
+    }
+
+    function handleFileSelected(file) {
+        if (!file) return;
+
+        fileNameEl.textContent = file.name;
+        fileSizeEl.textContent = formatFileSize(file.size);
+
+        const isImage = file.type.startsWith("image/") || /\.(png|jpe?g|webp|bmp|tiff)$/i.test(file.name);
+
+        if (isImage) {
+            fileBadgeEl.textContent = "🖼️ Image Scan";
+            fileBadgeEl.style.background = "#fef3c7";
+            fileBadgeEl.style.color = "#92400e";
+            pdfIconThumb.style.display = "none";
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                imagePreviewThumb.src = e.target.result;
+                imagePreviewThumb.style.display = "block";
+            };
+            reader.readAsDataURL(file);
+        } else {
+            fileBadgeEl.textContent = "📑 PDF Document";
+            fileBadgeEl.style.background = "#e0f2fe";
+            fileBadgeEl.style.color = "#0369a1";
+            imagePreviewThumb.style.display = "none";
+            pdfIconThumb.style.display = "flex";
+        }
+
+        fileCard.style.display = "flex";
+        dropZone.style.display = "none";
+        submitBtnText.textContent = "✨ Analyze " + file.name;
+    }
+
+    if (fileInput) {
+        fileInput.addEventListener("change", function () {
+            if (fileInput.files && fileInput.files.length > 0) {
+                handleFileSelected(fileInput.files[0]);
+            }
+        });
+    }
+
+    if (changeFileBtn) {
+        changeFileBtn.addEventListener("click", function () {
+            fileInput.value = "";
+            fileCard.style.display = "none";
+            dropZone.style.display = "block";
+            submitBtnText.textContent = "✨ Analyze & Verify Report";
+        });
+    }
+
+    // Drag and drop support
+    if (dropZone) {
+        ["dragenter", "dragover"].forEach(eventName => {
+            dropZone.addEventListener(eventName, function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                dropZone.classList.add("drag-over");
+            }, false);
+        });
+
+        ["dragleave", "drop"].forEach(eventName => {
+            dropZone.addEventListener(eventName, function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                dropZone.classList.remove("drag-over");
+            }, false);
+        });
+
+        dropZone.addEventListener("drop", function (e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files && files.length > 0) {
+                fileInput.files = files;
+                handleFileSelected(files[0]);
+            }
+        });
+    }
+
+    // Dynamic Clinical Buffering Milestones
+    const statusMilestones = [
+        { text: "📑 Reading document pages & verifying checksum...", icon: "📑" },
+        { text: "🔍 Running Tesseract OCR & image contrast enhancement...", icon: "🔍" },
+        { text: "🤖 Gemini AI extracting clinical test panels & values...", icon: "🤖" },
+        { text: "🩺 Cross-referencing reference intervals & biological consistency...", icon: "🩺" },
+        { text: "🛡️ Priority-weighted fraud screening & walk-in clinic checks...", icon: "🛡️" },
+        { text: "✨ Formulating diagnostic considerations & finalizing report...", icon: "✨" }
     ];
 
-    if (form) {
-        form.addEventListener("submit", function (e) {
+    if (uploadForm) {
+        uploadForm.addEventListener("submit", function (e) {
             if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
                 return;
             }
 
-            overlay.style.display = "flex";
-            if (submitBtn) {
-                submitBtn.disabled = true;
-                submitBtn.textContent = "Analyzing Document...";
-            }
+            const currentFile = fileInput.files[0];
+            fileBadge.textContent = "📄 " + currentFile.name + " (" + formatFileSize(currentFile.size) + ")";
 
-            let msgIndex = 0;
-            const interval = setInterval(function () {
-                msgIndex++;
-                if (msgIndex < statusMessages.length) {
+            // Display overlay immediately
+            overlay.style.display = "flex";
+
+            let elapsedSeconds = 1;
+            const timerInterval = setInterval(function () {
+                elapsedSeconds++;
+                timerText.textContent = "Processing: " + elapsedSeconds + "s";
+            }, 1000);
+
+            let stepIdx = 0;
+            const stepInterval = setInterval(function () {
+                stepIdx++;
+                if (stepIdx < statusMilestones.length) {
                     statusText.style.opacity = 0;
                     setTimeout(function () {
-                        statusText.textContent = statusMessages[msgIndex];
+                        statusText.textContent = statusMilestones[stepIdx].text;
+                        centerIcon.textContent = statusMilestones[stepIdx].icon;
                         statusText.style.opacity = 1;
-                    }, 250);
+                    }, 220);
                 } else {
-                    clearInterval(interval);
+                    clearInterval(stepInterval);
                 }
-            }, 1800);
+            }, 1900);
         });
     }
 });

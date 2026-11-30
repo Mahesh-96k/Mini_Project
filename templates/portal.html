@@ -1,16 +1,23 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Choose Portal | MediTrust</title>
+    <title>Select Portal | MediTrust</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         .portal-page {
             min-height: 100vh;
             display: flex;
             flex-direction: column;
+            background: 
+                radial-gradient(circle at 10% 15%, rgba(8, 127, 120, 0.08) 0%, transparent 45%),
+                radial-gradient(circle at 90% 85%, rgba(14, 116, 144, 0.08) 0%, transparent 45%),
+                #f8fafc;
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
         }
 
         .portal-header {
@@ -18,132 +25,217 @@
             align-items: center;
             justify-content: space-between;
             padding: 22px 6%;
-            background: #fff;
-            border-bottom: 1px solid #e5ecef;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+            position: sticky;
+            top: 0;
+            z-index: 50;
         }
 
         .portal-tag {
-            color: #72818e;
-            font-size: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            background: #e6f6f4;
+            color: #087f78;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
         }
 
         .portal-content {
-            width: min(900px, 100%);
+            width: min(960px, 100%);
             margin: auto;
-            padding: 55px 24px;
+            padding: 50px 24px;
         }
 
         .portal-intro {
-            margin-bottom: 35px;
+            margin-bottom: 40px;
             text-align: center;
         }
 
+        .portal-intro .eyebrow {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            color: #087f78;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
         .portal-intro h1 {
-            margin: 12px 0;
-            color: #142b3b;
-            font-size: clamp(30px, 5vw, 42px);
+            margin: 0 0 12px;
+            color: #0f172a;
+            font-size: clamp(32px, 5vw, 44px);
+            font-weight: 800;
             letter-spacing: -1px;
+            line-height: 1.2;
         }
 
         .portal-intro p {
-            color: #72818e;
-            font-size: 14px;
+            color: #64748b;
+            font-size: 15px;
+            margin: 0;
         }
 
         .portal-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 22px;
+            gap: 24px;
         }
 
         .portal-card {
             display: flex;
             flex-direction: column;
-            align-items: flex-start;
-            padding: 28px;
-            color: #253746;
-            background: #fff;
-            border: 1px solid #e2e9ed;
-            border-radius: 18px;
-            box-shadow: 0 10px 30px #142b3b08;
+            padding: 34px 30px;
+            color: #1e293b;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 22px;
+            box-shadow: 0 16px 36px -10px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(15, 23, 42, 0.02);
+            transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .portal-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: transparent;
+            transition: background 0.25s ease;
+        }
+
+        .portal-card.patient-card:hover::before {
+            background: linear-gradient(90deg, #087f78, #14b8a6);
+        }
+
+        .portal-card.hospital-card:hover::before {
+            background: linear-gradient(90deg, #2563eb, #38bdf8);
         }
 
         .portal-card:hover {
-            border-color: #a8d7d0;
-            box-shadow: 0 14px 34px #142b3b10;
+            transform: translateY(-5px);
+            border-color: #cbd5e1;
+            box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.12);
         }
 
         .portal-icon {
-            width: 54px;
-            height: 54px;
+            width: 58px;
+            height: 58px;
             display: grid;
             place-items: center;
-            margin-bottom: 20px;
-            border-radius: 15px;
-            font-size: 25px;
+            margin-bottom: 22px;
+            border-radius: 16px;
+            font-size: 26px;
             font-weight: 800;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
         }
 
         .patient-icon {
             color: #087f78;
-            background: #e8f5f2;
+            background: #e6f6f4;
         }
 
         .hospital-icon {
-            color: #355d9a;
-            background: #edf3ff;
+            color: #2563eb;
+            background: #eff6ff;
         }
 
         .portal-card h2 {
-            margin: 0 0 8px;
-            color: #203746;
-            font-size: 21px;
+            margin: 0 0 10px;
+            color: #0f172a;
+            font-size: 23px;
+            font-weight: 800;
+            letter-spacing: -0.4px;
         }
 
         .portal-card p {
             flex: 1;
-            margin: 0 0 24px;
-            color: #72818e;
-            font-size: 13px;
-            line-height: 1.8;
+            margin: 0 0 26px;
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.65;
+        }
+
+        .portal-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
         }
 
         .portal-button {
             width: 100%;
-            min-height: 46px;
+            min-height: 48px;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 10px;
+            gap: 8px;
             padding: 12px;
             color: #fff;
-            background: #087f78;
-            border-radius: 9px;
+            background: linear-gradient(135deg, #087f78 0%, #0d9488 100%);
+            border-radius: 12px;
             text-decoration: none;
-            font-size: 13px;
-            font-weight: 750;
+            font-size: 14px;
+            font-weight: 700;
+            box-shadow: 0 8px 18px -4px rgba(8, 127, 120, 0.35);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .portal-button:hover {
-            background: #066a65;
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px -4px rgba(8, 127, 120, 0.45);
         }
 
         .hospital-button {
-            background: #355d9a;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            box-shadow: 0 8px 18px -4px rgba(37, 99, 235, 0.35);
         }
 
         .hospital-button:hover {
-            background: #294a7c;
+            box-shadow: 0 12px 24px -4px rgba(37, 99, 235, 0.45);
+        }
+
+        .portal-secondary-btn {
+            width: 100%;
+            min-height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            color: #087f78;
+            background: #e6f6f4;
+            border-radius: 11px;
+            text-decoration: none;
+            font-size: 13.5px;
+            font-weight: 700;
+            transition: all 0.18s ease;
+        }
+
+        .portal-secondary-btn:hover {
+            background: #d1f0ec;
+            color: #066a65;
         }
 
         .portal-footer {
-            padding: 20px;
-            color: #95a1a9;
+            padding: 24px;
+            color: #94a3b8;
             text-align: center;
-            font-size: 11px;
+            font-size: 12px;
+            border-top: 1px solid rgba(226, 232, 240, 0.6);
+            background: rgba(255, 255, 255, 0.5);
         }
 
-        @media (max-width: 620px) {
+        @media (max-width: 640px) {
             .portal-grid {
                 grid-template-columns: 1fr;
             }
@@ -153,7 +245,7 @@
             }
 
             .portal-card {
-                padding: 23px;
+                padding: 26px 22px;
             }
         }
     </style>
@@ -161,11 +253,14 @@
 <body class="portal-page">
 
     <header class="portal-header">
-        <a class="sidebar-brand" href="{{ url_for('home') }}">
+        <a class="sidebar-brand" href="{{ url_for('home') }}" style="padding: 0; text-decoration: none;">
             <span class="brand-mark">M</span>
-            <span>MediTrust<small> MEDICAL VERIFICATION</small></span>
+            <span>MediTrust<small style="display: block; font-size: 9px; letter-spacing: 1.5px; color: #64748b; font-weight: 700;">MEDICAL VERIFICATION</small></span>
         </a>
-        <span class="portal-tag">Secure portal access</span>
+        <span class="portal-tag">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            Secure Portal Access
+        </span>
     </header>
 
     <main class="portal-content">
@@ -177,36 +272,40 @@
 
         <section class="portal-grid">
 
-            <article class="portal-card">
-                <div class="portal-icon patient-icon">♙</div>
+            <article class="portal-card patient-card">
+                <div class="portal-icon patient-icon">&#9817;</div>
                 <h2>Patient Portal</h2>
                 <p>
-                    Access your patient account, view your registered
-                    identity, and manage medical document requests.
+                    Access your patient account, track your biometrics, view your registered identity, and manage medical document verification requests.
                 </p>
-                <a class="portal-button" href="{{ url_for('login') }}">
-                    Continue as Patient <span aria-hidden="true">→</span>
-                </a>
+                <div class="portal-actions">
+                    <a class="portal-button" href="{{ url_for('login') }}">
+                        Continue as Patient <span aria-hidden="true">&rarr;</span>
+                    </a>
+                    <a class="portal-secondary-btn" href="{{ url_for('register') }}">
+                        Create Patient Account
+                    </a>
+                </div>
             </article>
 
-            <article class="portal-card">
+            <article class="portal-card hospital-card">
                 <div class="portal-icon hospital-icon">+</div>
                 <h2>Hospital Portal</h2>
                 <p>
-                    For authorized hospital staff to manage patient
-                    registrations, medical reports, and document requests.
+                    For authorized hospital clinical staff to manage patient registrations, verify medical reports, and process official document access requests.
                 </p>
-                <a class="portal-button hospital-button"
-                   href="{{ url_for('hospital_login') }}">
-                    Continue as Hospital <span aria-hidden="true">→</span>
-                </a>
+                <div class="portal-actions">
+                    <a class="portal-button hospital-button" href="{{ url_for('hospital_login') }}">
+                        Continue as Hospital <span aria-hidden="true">&rarr;</span>
+                    </a>
+                </div>
             </article>
 
         </section>
     </main>
 
     <footer class="portal-footer">
-        MediTrust · Development version · Demo hospital entries are not approved partners.
+        MediTrust &middot; Enterprise Medical Document &amp; Health Intelligence Platform &middot; Fictional test data only.
     </footer>
 
 </body>

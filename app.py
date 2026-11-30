@@ -40,7 +40,7 @@ from flask import (
     session,
     url_for,
 )
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 load_dotenv()
 
@@ -67,8 +67,11 @@ app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(minutes=30)
 
 
 def get_connection():
+    host = os.getenv("MYSQL_HOST") or "127.0.0.1"
+    if host.lower() == "localhost":
+        host = "127.0.0.1"
     return mysql.connector.connect(
-        host=os.getenv("MYSQL_HOST"),
+        host=host,
         port=int(os.getenv("MYSQL_PORT", "3306")),
         user=os.getenv("MYSQL_USER"),
         password=os.getenv("MYSQL_PASSWORD"),
@@ -209,6 +212,139 @@ def home():
             return redirect(url_for("hospital_dashboard"))
 
     return render_template("portal.html")
+
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if not app.config["SECRET_KEY"]:
+        return "FLASK_SECRET_KEY is missing from .env.", 500
+
+    if "user_id" in session:
+        if session.get("role") == "patient":
+            return redirect(url_for("dashboard"))
+        elif session.get("role") == "hospital":
+            return redirect(url_for("hospital_dashboard"))
+
+    if request.method == "POST":
+        full_name = request.form.get("full_name", "").strip()
+        username = request.form.get("username", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        dob_raw = request.form.get("date_of_birth", "").strip()
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        # Form validation
+        if not full_name:
+            flash("Please enter your full name.")
+            return render_template("register.html", full_name=full_name, username=username, email=email, dob_raw=dob_raw), 400
+
+        if not username or len(username) < 3:
+            flash("Username must be at least 3 characters.")
+            return render_template("register.html", full_name=full_name, username=username, email=email, dob_raw=dob_raw), 400
+
+        if not email or "@" not in email or "." not in email:
+            flash("Please enter a valid email address.")
+            return render_template("register.html", full_name=full_name, username=username, email=email, dob_raw=dob_raw), 400
+
+        if not password or len(password) < 8:
+            flash("Password must be at least 8 characters.")
+            return render_template("register.html", full_name=full_name, username=username, email=email, dob_raw=dob_raw), 400
+
+        if password != confirm_password:
+            flash("Passwords do not match.")
+            return render_template("register.html", full_name=full_name, username=username, email=email, dob_raw=dob_raw), 400
+
+        # Parse date of birth if provided
+        dob_val = None
+        if dob_raw:
+            for fmt in ("%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y"):
+                try:
+                    dob_val = datetime.strptime(dob_raw, fmt).date()
+                    break
+                except ValueError:
+                    continue
+
+        connection = None
+        cursor = None
+
+        try:
+            connection = get_connection()
+            cursor = connection.cursor(dictionary=True)
+
+            # Check if username already exists
+            cursor.execute("SELECT user_id FROM users WHERE username = %s LIMIT 1", (username,))
+            if cursor.fetchone():
+                flash("This username is already taken. Please choose another.")
+                return render_template("register.html", full_name=full_name, username=username, email=email, dob_raw=dob_raw), 400
+
+            # Check if email already exists
+            cursor.execute("SELECT user_id FROM users WHERE email = %s LIMIT 1", (email,))
+            if cursor.fetchone():
+                flash("An account with this email address already exists. Please sign in.")
+                return render_template("register.html", full_name=full_name, username=username, email=email, dob_raw=dob_raw), 400
+
+            # Determine next global_pid (convention: PI100, PI101, PI102...)
+            cursor.execute("SELECT global_pid FROM patients WHERE global_pid LIKE 'PI%'")
+            existing_pids = cursor.fetchall()
+            max_num = 99
+            for r in existing_pids:
+                pid = r.get("global_pid") or ""
+                num_part = pid[2:]
+                if num_part.isdigit():
+                    max_num = max(max_num, int(num_part))
+            new_global_pid = f"PI{max_num + 1}"
+
+            # Create user record
+            password_hash = generate_password_hash(password)
+            cursor.execute(
+                """
+                INSERT INTO users (username, email, password_hash, role, is_active)
+                VALUES (%s, %s, %s, 'patient', 1)
+                """,
+                (username, email, password_hash),
+            )
+            new_user_id = cursor.lastrowid
+
+            # Create patient record linked to user_id
+            cursor.execute(
+                """
+                INSERT INTO patients (global_pid, full_name, user_id, date_of_birth)
+                VALUES (%s, %s, %s, %s)
+                """,
+                (new_global_pid, full_name, new_user_id, dob_val),
+            )
+            connection.commit()
+
+            # Initiate 2FA verification flow
+            session.clear()
+            session["pending_2fa_user_id"] = new_user_id
+            session["pending_2fa_username"] = username
+            session["pending_2fa_role"] = "patient"
+            session["pending_2fa_email"] = email
+
+            try:
+                otp_code = generate_and_store_otp(connection, new_user_id, purpose="login")
+                send_otp_email(email, otp_code, username=full_name or username)
+            except Exception:
+                app.logger.exception("Failed to dispatch 2FA OTP upon registration")
+
+            flash("Account created! A 6-digit security code has been sent to your email to complete verification.")
+            return redirect(url_for("verify_otp"))
+
+        except mysql.connector.Error:
+            app.logger.exception("Database error during registration")
+            if connection:
+                connection.rollback()
+            flash("Registration is temporarily unavailable. Please try again.")
+            return render_template("register.html", full_name=full_name, username=username, email=email, dob_raw=dob_raw), 503
+
+        finally:
+            if cursor is not None:
+                cursor.close()
+            if connection is not None:
+                connection.close()
+
+    return render_template("register.html")
 
 
 @app.route("/login", methods=["GET", "POST"])

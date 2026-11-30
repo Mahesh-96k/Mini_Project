@@ -1,43 +1,43 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Hospital Login | MediTrust</title>
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body class="auth-page">
     <main class="auth-layout">
-        <section class="auth-brand">
+        <section class="auth-brand" style="background: radial-gradient(circle at 20% 20%, rgba(37, 99, 235, 0.28) 0%, transparent 50%), radial-gradient(circle at 85% 85%, rgba(14, 165, 233, 0.22) 0%, transparent 55%), linear-gradient(145deg, #0f172a 0%, #1e293b 60%, #0f172a 100%);">
             <div class="brand">
-                <span class="brand-mark">M</span>
+                <span class="brand-mark" style="background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%); box-shadow: 0 8px 18px -4px rgba(37, 99, 235, 0.4);">M</span>
                 MediTrust
             </div>
 
             <div class="brand-content">
-                <span class="eyebrow">HOSPITAL WORKSPACE</span>
+                <span class="eyebrow" style="color: #93c5fd;">HOSPITAL WORKSPACE</span>
                 <h1>Trusted records.<br>Responsible care.</h1>
                 <p>
-                    Access your hospital workspace to manage
-                    medical documents and review verification results.
+                    Access your hospital workspace to manage medical documents and review verification results.
                 </p>
             </div>
 
             <div class="brand-footer">
-                MediTrust · Hospital Portal
+                MediTrust &middot; Hospital Portal
             </div>
         </section>
 
         <section class="auth-panel">
             <div class="auth-form-wrap">
                 <div class="brand mobile-brand">
-                    <span class="brand-mark">M</span>
+                    <span class="brand-mark" style="background: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%);">M</span>
                     MediTrust
                 </div>
 
-                <span class="eyebrow">HOSPITAL STAFF</span>
+                <span class="eyebrow" style="color: #2563eb;">HOSPITAL STAFF</span>
                 <h2>Welcome back</h2>
                 <p class="muted">
                     Sign in using your registered hospital account.
@@ -47,18 +47,14 @@
                     <p class="alert">{{ message }}</p>
                 {% endfor %}
 
-                <form method="POST"
-                      action="{{ url_for('hospital_login') }}">
-
+                <form method="POST" action="{{ url_for('hospital_login') }}">
                     <div class="form-group">
                         <label for="hospital">Registered hospital</label>
-                        <select id="hospital" name="hospital_id"
-                                required>
+                        <select id="hospital" name="hospital_id" required>
                             <option value="">Choose a hospital</option>
                             {% for hospital in hospitals %}
                             <option value="{{ hospital.hospital_id }}">
-                                {{ hospital.hospital_name }}
-                                ({{ hospital.hospital_id }})
+                                {{ hospital.hospital_name }} ({{ hospital.hospital_id }})
                             </option>
                             {% endfor %}
                         </select>
@@ -66,33 +62,26 @@
 
                     <div class="form-group">
                         <label for="username">Staff username</label>
-                        <input id="username" name="username"
-                               maxlength="100"
-                               autocomplete="username" required>
+                        <input id="username" name="username" maxlength="100" autocomplete="username" placeholder="Enter staff username" required>
                     </div>
 
                     <div class="form-group">
                         <label for="password">Password</label>
-                        <input id="password" name="password"
-                               type="password"
-                               autocomplete="current-password"
-                               required>
+                        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter password" required>
                     </div>
 
-                    <button class="button button-primary button-full"
-                            type="submit">
-                        Sign in to hospital
+                    <button class="button button-primary button-full" type="submit" style="background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); box-shadow: 0 8px 20px -4px rgba(37, 99, 235, 0.35);">
+                        Sign in to hospital &rarr;
                     </button>
                 </form>
 
                 <p class="legal-note">
-                    Demo hospital accounts only. Hospital selection
-                    does not grant access without valid credentials.
+                    Demo hospital accounts only. Hospital selection does not grant access without valid credentials.
                 </p>
 
-                <p class="muted">
-                    <a href="{{ url_for('home') }}">
-                        Back to portal selection
+                <p class="auth-switch-link" style="margin-top: 18px;">
+                    <a href="{{ url_for('home') }}" style="color: var(--muted); font-weight: 500;">
+                        &larr; Back to portal selection
                     </a>
                 </p>
             </div>

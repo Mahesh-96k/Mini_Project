@@ -320,12 +320,18 @@
             display: flex;
             flex-direction: column;
             position: relative;
-            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s, border-color 0.25s;
         }
         .hub-card:hover {
             transform: translateY(-4px);
-            box-shadow: 0 12px 24px -6px rgba(0,0,0,0.07);
+            box-shadow: 0 16px 32px -8px rgba(15, 23, 42, 0.08);
             border-color: #cbd5e1;
+        }
+        .hub-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
         }
         .hub-card-icon {
             width: 48px;
@@ -335,7 +341,98 @@
             align-items: center;
             justify-content: center;
             font-size: 22px;
-            margin-bottom: 16px;
+            margin-bottom: 0;
+            flex-shrink: 0;
+        }
+        .hub-info-tooltip-wrap {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+        .hub-info-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            outline: none;
+            padding: 0;
+        }
+        .hub-info-btn:hover,
+        .hub-info-tooltip-wrap:hover .hub-info-btn,
+        .hub-info-btn:focus {
+            background: #087f78;
+            border-color: #087f78;
+            color: #ffffff;
+            box-shadow: 0 0 0 4px rgba(8, 127, 120, 0.15);
+            transform: scale(1.08);
+        }
+        .hub-info-popover {
+            position: absolute;
+            bottom: calc(100% + 10px);
+            right: -6px;
+            width: 290px;
+            background: rgba(15, 23, 42, 0.96);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 14px;
+            padding: 14px 16px;
+            box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.15);
+            color: #f1f5f9;
+            z-index: 120;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translateY(6px);
+            transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .hub-info-popover::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            right: 14px;
+            border-width: 6px;
+            border-style: solid;
+            border-color: rgba(15, 23, 42, 0.96) transparent transparent transparent;
+        }
+        .hub-info-tooltip-wrap:hover .hub-info-popover,
+        .hub-info-tooltip-wrap:focus-within .hub-info-popover {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+        .hub-info-popover-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 11px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .hub-info-popover-tag {
+            background: rgba(8, 127, 120, 0.35);
+            color: #5eead4;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 9.5px;
+        }
+        .hub-info-popover-text {
+            margin: 0 !important;
+            font-size: 12.5px !important;
+            line-height: 1.55 !important;
+            color: #cbd5e1 !important;
+            font-weight: 400;
+            text-align: left;
         }
         .hub-card-label {
             font-size: 11px;
@@ -346,10 +443,13 @@
             margin-bottom: 4px;
         }
         .hub-card h3 {
-            margin: 0 0 8px;
+            margin: 0 0 18px;
             font-size: 18px;
             font-weight: 800;
             color: var(--text-dark);
+            min-height: 44px;
+            display: flex;
+            align-items: center;
         }
         .hub-card p {
             margin: 0 0 20px;
@@ -359,6 +459,7 @@
             flex: 1;
         }
         .hub-card-btn {
+            margin-top: auto;
             background: var(--primary);
             color: white;
             font-weight: 700;
@@ -699,91 +800,193 @@
                 <div class="hub-grid">
                     <!-- CARD 1: HEALTH MANAGER -->
                     <article class="hub-card">
-                        <div class="hub-card-icon" style="background: #e6f6f4; color: var(--primary);">
-                            ♥
+                        <div class="hub-card-header">
+                            <div class="hub-card-icon" style="background: #e6f6f4; color: var(--primary);">
+                                ♥
+                            </div>
+                            <div class="hub-info-tooltip-wrap">
+                                <button type="button" class="hub-info-btn" aria-label="Biometric Tracking Info" tabindex="0">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                                    </svg>
+                                </button>
+                                <div class="hub-info-popover">
+                                    <div class="hub-info-popover-header">
+                                        <span class="hub-info-popover-tag">Clinical Biometrics</span>
+                                        <span>Details</span>
+                                    </div>
+                                    <p class="hub-info-popover-text">
+                                        Log blood pressure, sugar, heart rate, weight, sleep, and temperature. Includes interactive Chart.js graphs and 5–7 sentence AI clinical trend insights with Q&A.
+                                    </p>
+                                </div>
+                            </div>
                         </div>
-                        <span class="hub-card-label">BIOMETRIC TRACKING & AI INSIGHTS</span>
+                        <span class="hub-card-label">BIOMETRIC TRACKING &amp; AI INSIGHTS</span>
                         <h3>Personal Health Manager</h3>
-                        <p>
-                            Log blood pressure, sugar, heart rate, weight, sleep, and temperature. Includes interactive Chart.js graphs and 5–7 sentence AI clinical trend insights with Q&A.
-                        </p>
                         <a href="{{ url_for('health_manager') }}" class="hub-card-btn">
-                            Launch Health Manager ➜
+                            Launch Health Manager &rarr;
                         </a>
                     </article>
 
                     <!-- CARD 2: DOCUMENT VERIFIER -->
                     <article class="hub-card">
-                        <div class="hub-card-icon" style="background: #eff6ff; color: #2563eb;">
-                            ✓
+                        <div class="hub-card-header">
+                            <div class="hub-card-icon" style="background: #eff6ff; color: #2563eb;">
+                                ✓
+                            </div>
+                            <div class="hub-info-tooltip-wrap">
+                                <button type="button" class="hub-info-btn" aria-label="Fraud Detection Info" tabindex="0">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                                    </svg>
+                                </button>
+                                <div class="hub-info-popover">
+                                    <div class="hub-info-popover-header">
+                                        <span class="hub-info-popover-tag" style="background: rgba(37, 99, 235, 0.3); color: #93c5fd;">AI Screening</span>
+                                        <span>Details</span>
+                                    </div>
+                                    <p class="hub-info-popover-text">
+                                        Upload lab PDFs for automatic OCR, 16 clinical reference panel consistency, Rule of Three checks, and lipid fraction arithmetic verification.
+                                    </p>
+                                </div>
+                            </div>
                         </div>
-                        <span class="hub-card-label">FRAUD DETECTION & SCREENING</span>
+                        <span class="hub-card-label">FRAUD DETECTION &amp; SCREENING</span>
                         <h3>Verify a Medical Document</h3>
-                        <p>
-                            Upload lab PDFs for automatic OCR, 16 clinical reference panel consistency, Rule of Three checks, and lipid fraction arithmetic verification.
-                        </p>
                         <a href="{{ url_for('verify_document') }}" class="hub-card-btn" style="background: #2563eb;">
-                            Upload & Verify Report ➜
+                            Upload &amp; Verify Report &rarr;
                         </a>
                     </article>
 
                     <!-- CARD 3: ANALYSIS HISTORY -->
                     <article class="hub-card">
-                        <div class="hub-card-icon" style="background: #faf5ff; color: #9333ea;">
-                            ◷
+                        <div class="hub-card-header">
+                            <div class="hub-card-icon" style="background: #faf5ff; color: #9333ea;">
+                                ◷
+                            </div>
+                            <div class="hub-info-tooltip-wrap">
+                                <button type="button" class="hub-info-btn" aria-label="Audit Archive Info" tabindex="0">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                                    </svg>
+                                </button>
+                                <div class="hub-info-popover">
+                                    <div class="hub-info-popover-header">
+                                        <span class="hub-info-popover-tag" style="background: rgba(147, 51, 234, 0.3); color: #d8b4fe;">Audit Trail</span>
+                                        <span>Details</span>
+                                    </div>
+                                    <p class="hub-info-popover-text">
+                                        Browse archived screening reports, review extracted test tables, inspect penalty breakdowns, and generate streaming AI summaries.
+                                    </p>
+                                </div>
+                            </div>
                         </div>
                         <span class="hub-card-label">AUDIT ARCHIVE</span>
                         <h3>My Analysis History</h3>
-                        <p>
-                            Browse archived screening reports, review extracted test tables, inspect penalty breakdowns, and generate streaming AI summaries.
-                        </p>
                         <a href="{{ url_for('my_analyses') }}" class="hub-card-btn" style="background: #9333ea;">
-                            Browse Analyses ➜
+                            Browse Analyses &rarr;
                         </a>
                     </article>
 
                     <!-- CARD 4: CUSTOM PDF GENERATOR -->
                     <article class="hub-card">
-                        <div class="hub-card-icon" style="background: #fef3c7; color: #d97706;">
-                            📄
+                        <div class="hub-card-header">
+                            <div class="hub-card-icon" style="background: #fef3c7; color: #d97706;">
+                                📄
+                            </div>
+                            <div class="hub-info-tooltip-wrap">
+                                <button type="button" class="hub-info-btn" aria-label="PDF Export Info" tabindex="0">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                                    </svg>
+                                </button>
+                                <div class="hub-info-popover">
+                                    <div class="hub-info-popover-header">
+                                        <span class="hub-info-popover-tag" style="background: rgba(217, 119, 6, 0.3); color: #fde68a;">Export &amp; 2FA</span>
+                                        <span>Details</span>
+                                    </div>
+                                    <p class="hub-info-popover-text">
+                                        Filter by category and custom date ranges. Instantly download printable ReportLab PDFs or send directly to your verified Gmail address.
+                                    </p>
+                                </div>
+                            </div>
                         </div>
-                        <span class="hub-card-label">CLINICAL EXPORT & EMAIL</span>
+                        <span class="hub-card-label">CLINICAL EXPORT &amp; EMAIL</span>
                         <h3>Custom Health Report PDF</h3>
-                        <p>
-                            Filter by category and custom date ranges. Instantly download printable ReportLab PDFs or send directly to your verified Gmail address.
-                        </p>
                         <a href="{{ url_for('health_manager') }}#customReportSection" class="hub-card-btn" style="background: #d97706;">
-                            Configure Custom Report ➜
+                            Configure Custom Report &rarr;
                         </a>
                     </article>
 
                     <!-- CARD 5: HOSPITAL SHARING -->
                     <article class="hub-card">
-                        <div class="hub-card-icon" style="background: #f1f5f9; color: #475569;">
-                            🏥
+                        <div class="hub-card-header">
+                            <div class="hub-card-icon" style="background: #f1f5f9; color: #475569;">
+                                🏥
+                            </div>
+                            <div class="hub-info-tooltip-wrap">
+                                <button type="button" class="hub-info-btn" aria-label="Hospital Review Info" tabindex="0">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                                    </svg>
+                                </button>
+                                <div class="hub-info-popover">
+                                    <div class="hub-info-popover-header">
+                                        <span class="hub-info-popover-tag" style="background: rgba(71, 85, 105, 0.35); color: #cbd5e1;">Collaboration</span>
+                                        <span>Details</span>
+                                    </div>
+                                    <p class="hub-info-popover-text">
+                                        Share your verified reports with affiliated hospitals for official doctor review, authentication sign-off, and clinical attestation.
+                                    </p>
+                                </div>
+                            </div>
                         </div>
                         <span class="hub-card-label">COLLABORATIVE CLINICAL CARE</span>
-                        <h3>Hospital Review & Sharing</h3>
-                        <p>
-                            Share your verified reports with affiliated hospitals for official doctor review, authentication sign-off, and clinical attestation.
-                        </p>
+                        <h3>Hospital Review &amp; Sharing</h3>
                         <a href="{{ url_for('my_analyses') }}" class="hub-card-btn" style="background: #475569;">
-                            Manage Hospital Access ➜
+                            Manage Hospital Access &rarr;
                         </a>
                     </article>
 
                     <!-- CARD 6: SECURITY & 2FA -->
                     <article class="hub-card">
-                        <div class="hub-card-icon" style="background: #dcfce7; color: #166534;">
-                            🔐
+                        <div class="hub-card-header">
+                            <div class="hub-card-icon" style="background: #dcfce7; color: #166534;">
+                                🔐
+                            </div>
+                            <div class="hub-info-tooltip-wrap">
+                                <button type="button" class="hub-info-btn" aria-label="2FA Security Info" tabindex="0">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                                    </svg>
+                                </button>
+                                <div class="hub-info-popover">
+                                    <div class="hub-info-popover-header">
+                                        <span class="hub-info-popover-tag" style="background: rgba(22, 101, 52, 0.35); color: #86efac;">Encryption</span>
+                                        <span>Details</span>
+                                    </div>
+                                    <p class="hub-info-popover-text">
+                                        Two-step verification active via Gmail SMTP. Your biometric records and documents are protected with expiring OTP verification codes.
+                                    </p>
+                                </div>
+                            </div>
                         </div>
                         <span class="hub-card-label">ACCOUNT INTEGRITY</span>
-                        <h3>Security & Two-Factor Auth</h3>
-                        <p>
-                            Two-step verification active via Gmail SMTP. Your biometric records and documents are protected with expiring OTP verification codes.
-                        </p>
-                        <div class="hub-coming-badge" style="background: #dcfce7; color: #166534;">
-                            ✓ 2FA Active & Enforced
+                        <h3>Security &amp; Two-Factor Auth</h3>
+                        <div class="hub-coming-badge" style="background: #dcfce7; color: #166534; margin-top: auto;">
+                            ✓ 2FA Active &amp; Enforced
                         </div>
                     </article>
                 </div>

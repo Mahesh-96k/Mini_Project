@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Portal | MediTrust</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .doc-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .doc-pill.available {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #86efac;
+        }
+        .doc-pill.unavailable {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+        .stat-grid-doc {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 18px;
+            margin-bottom: 24px;
+        }
+        .stat-card-doc {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 20px 22px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        }
+        .stat-card-doc .label {
+            font-size: 11.5px;
+            font-weight: 800;
+            letter-spacing: 0.7px;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+        .stat-card-doc .num {
+            margin-top: 8px;
+            font-size: 28px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+    </style>
+</head>
+<body class="dashboard-page">
+<div class="app-shell">
+
+    <aside class="sidebar">
+        <a class="sidebar-brand" href="{{ url_for('doctor_dashboard') }}">
+            <span class="brand-mark" style="background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);">M</span>
+            <span>MediTrust<small>DOCTOR PORTAL</small></span>
+        </a>
+
+        <p class="nav-heading">CLINICAL WORKSPACE</p>
+        <nav class="sidebar-nav" aria-label="Doctor navigation">
+            <a class="nav-link active" href="{{ url_for('doctor_dashboard') }}">
+                <span class="nav-icon">🩺</span> Doctor Overview
+            </a>
+            <a class="nav-link" href="#" onclick="return false;" style="opacity: 0.65;" title="Coming in Phase 4">
+                <span class="nav-icon">📋</span> OPD Queue (Phase 4)
+            </a>
+            <a class="nav-link" href="#" onclick="return false;" style="opacity: 0.65;" title="Coming in Phase 5">
+                <span class="nav-icon">📝</span> Consultations (Phase 5)
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <p class="nav-heading">ZERO-TRUST PRIVACY</p>
+            <div class="sidebar-help">
+                <div class="help-icon">🛡️</div>
+                <strong>Scoped Clinical Access</strong>
+                <p>Patient records are visible only during active assigned OPD visits and all views are audited.</p>
+            </div>
+
+            <form method="post" action="{{ url_for('logout') }}">
+                <button class="logout-button" type="submit">
+                    <span class="nav-icon">↪</span> Sign out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="dashboard-main">
+        <header class="topbar">
+            <div>
+                <span class="topbar-label">{{ doctor.hospital_name | upper }} ({{ doctor.hospital_id }})</span>
+                <p class="topbar-title">Clinician OPD Workspace</p>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <form method="POST" action="{{ url_for('doctor_toggle_availability') }}" style="margin: 0;">
+                    <button type="submit" class="doc-pill {{ 'available' if doctor.is_available else 'unavailable' }}" style="cursor: pointer;">
+                        <span>{{ '🟢 Available for OPD' if doctor.is_available else '🔴 Unavailable / Busy' }}</span>
+                    </button>
+                </form>
+
+                <div class="topbar-profile">
+                    <div class="avatar" style="background: #7c3aed; color: white;">
+                        {{ doctor.full_name[:1] | upper }}
+                    </div>
+                    <div class="profile-text">
+                        <strong>Dr. {{ doctor.full_name }}</strong>
+                        <span style="color: #7c3aed; font-weight: 700;">{{ doctor.specialization }}</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="dashboard-content" style="padding: 28px 36px;">
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    <div class="alert" role="alert" style="margin-bottom: 20px;">
+                        {% for message in messages %}
+                            <p>{{ message }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <section class="welcome-banner" style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 60%, #4c1d95 100%); color: white; border-radius: 20px; padding: 28px 32px; margin-bottom: 24px;">
+                <span class="welcome-tag" style="background: rgba(196, 181, 253, 0.2); color: #ddd6fe;">CLINICIAN PROFILE &amp; AUTH VERIFIED</span>
+                <h1 style="margin: 10px 0 8px; color: white;">Welcome, Dr. {{ doctor.full_name }}</h1>
+                <p style="margin: 0; color: #e2e8f0; max-width: 680px;">
+                    {{ doctor.qualification }} &middot; {{ doctor.specialization }} &middot; Reg No: <strong>{{ doctor.registration_no }}</strong>
+                    {% if doctor.consultation_room %} &middot; Room: <strong>{{ doctor.consultation_room }}</strong>{% endif %}
+                </p>
+            </section>
+
+            <div class="stat-grid-doc">
+                <div class="stat-card-doc">
+                    <div class="label">Active OPD Queue</div>
+                    <div class="num" style="color: #7c3aed;">{{ stats.active_queue or 0 }}</div>
+                </div>
+                <div class="stat-card-doc">
+                    <div class="label">Total Assigned Visits</div>
+                    <div class="num">{{ stats.total_assigned or 0 }}</div>
+                </div>
+                <div class="stat-card-doc">
+                    <div class="label">Completed Consultations</div>
+                    <div class="num" style="color: #059669;">{{ stats.completed_count or 0 }}</div>
+                </div>
+                <div class="stat-card-doc">
+                    <div class="label">Schedule</div>
+                    <div class="num" style="font-size: 16px; margin-top: 14px;">{{ doctor.available_days }}<br><span style="color: #64748b; font-weight: 600; font-size: 13px;">{{ doctor.available_hours }}</span></div>
+                </div>
+            </div>
+
+            <div class="feature-card" style="background: white; border: 1px solid #e2e8f0; border-radius: 18px; padding: 26px;">
+                <h2 style="margin: 0 0 8px; font-size: 18px; color: #0f172a;">Affiliated Hospital &amp; OPD Readiness</h2>
+                <p style="margin: 0 0 14px; color: #64748b; font-size: 14px;">
+                    <strong>{{ doctor.hospital_name }}</strong> ({{ doctor.city }}, {{ doctor.state }}) &middot; Username: <code>{{ doctor.username }}</code>
+                </p>
+                <div style="padding: 16px; background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 12px; color: #5b21b6; font-size: 13.5px; line-height: 1.6;">
+                    ✅ <strong>Phase 1 Active:</strong> Doctor authentication, hospital-bound session isolation, and OPD database schema are live. Next phases will enable hospital doctor onboarding, patient OPD booking + doctor selection, pre-visit AI clinical briefs, and verified e-prescriptions.
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

@@ -197,6 +197,69 @@ def patient_required(view_function):
 
     return wrapped
 
+
+def hospital_required(view_function):
+    @wraps(view_function)
+    def wrapped(*args, **kwargs):
+        if "user_id" not in session:
+            return redirect(url_for("hospital_login"))
+
+        if session.get("role") != "hospital":
+            return "Forbidden: hospital account required.", 403
+
+        return view_function(*args, **kwargs)
+
+    return wrapped
+
+
+def doctor_required(view_function):
+    @wraps(view_function)
+    def wrapped(*args, **kwargs):
+        if "user_id" not in session:
+            return redirect(url_for("doctor_login"))
+
+        if session.get("role") != "doctor":
+            return "Forbidden: doctor account required.", 403
+
+        # Live DB verification: block immediately if hospital deactivated doctor/user
+        connection = None
+        cursor = None
+        try:
+            connection = get_connection()
+            cursor = connection.cursor(dictionary=True)
+            cursor.execute(
+                """
+                SELECT d.doctor_id, d.hospital_id, d.is_active AS doctor_active, u.is_active AS user_active
+                FROM doctors d
+                JOIN users u ON u.user_id = d.user_id
+                WHERE u.user_id = %s AND u.role = 'doctor'
+                LIMIT 1
+                """,
+                (session["user_id"],),
+            )
+            doc_row = cursor.fetchone()
+            if (
+                doc_row is None
+                or not doc_row["user_active"]
+                or not doc_row["doctor_active"]
+                or (session.get("hospital_id") and doc_row["hospital_id"] != session.get("hospital_id"))
+            ):
+                session.clear()
+                flash("Your doctor account has been deactivated or session expired.")
+                return redirect(url_for("doctor_login"))
+        except mysql.connector.Error:
+            app.logger.exception("Database error checking doctor authorization")
+            return "Doctor portal is temporarily unavailable.", 503
+        finally:
+            if cursor is not None:
+                cursor.close()
+            if connection is not None:
+                connection.close()
+
+        return view_function(*args, **kwargs)
+
+    return wrapped
+
 @app.route("/reset-session")
 def reset_session():
     session.clear()
@@ -211,6 +274,9 @@ def home():
         if session.get("role") == "hospital":
             return redirect(url_for("hospital_dashboard"))
 
+        if session.get("role") == "doctor":
+            return redirect(url_for("doctor_dashboard"))
+
     return render_template("portal.html")
 
 
@@ -224,6 +290,8 @@ def register():
             return redirect(url_for("dashboard"))
         elif session.get("role") == "hospital":
             return redirect(url_for("hospital_dashboard"))
+        elif session.get("role") == "doctor":
+            return redirect(url_for("doctor_dashboard"))
 
     if request.method == "POST":
         full_name = request.form.get("full_name", "").strip()
@@ -496,6 +564,11 @@ def verify_otp():
                     session.pop("pending_2fa_email", None)
 
                     flash("Sign in successful! Two-step verification complete.")
+                    role_target = session.get("role")
+                    if role_target == "doctor":
+                        return redirect(url_for("doctor_dashboard"))
+                    if role_target == "hospital":
+                        return redirect(url_for("hospital_dashboard"))
                     return redirect(url_for("dashboard"))
                 else:
                     flash(message)
@@ -2774,6 +2847,209 @@ def hospital_login():
         "hospital_login.html",
         hospitals=hospitals,
     )
+
+
+@app.route("/doctor-login", methods=["GET", "POST"])
+def doctor_login():
+    if not app.config["SECRET_KEY"]:
+        return "FLASK_SECRET_KEY is missing from .env.", 500
+
+    if session.get("user_id") and session.get("role") == "doctor":
+        return redirect(url_for("doctor_dashboard"))
+
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute(
+            """
+            SELECT hospital_id, hospital_name
+            FROM hospitals
+            WHERE is_demo = TRUE OR is_approved = TRUE
+            ORDER BY hospital_name
+            """
+        )
+        hospitals = cursor.fetchall()
+
+        if request.method == "POST":
+            hospital_id = request.form.get("hospital_id", "").strip()
+            identifier = request.form.get("username", "").strip()
+            password = request.form.get("password", "")
+
+            if not hospital_id or not identifier or not password:
+                flash("Please select your hospital and enter both username/email and password.")
+                return render_template("doctor_login.html", hospitals=hospitals), 400
+
+            selected_hospital = any(h["hospital_id"] == hospital_id for h in hospitals)
+            if not selected_hospital:
+                flash("Selected hospital is not active or recognized.")
+                return render_template("doctor_login.html", hospitals=hospitals), 400
+
+            cursor.execute(
+                """
+                SELECT
+                    u.user_id,
+                    u.username,
+                    u.email,
+                    u.password_hash,
+                    u.role,
+                    u.is_active AS user_active,
+                    d.doctor_id,
+                    d.hospital_id AS doctor_hospital_id,
+                    d.full_name AS doctor_name,
+                    d.specialization,
+                    d.is_active AS doctor_active
+                FROM users AS u
+                LEFT JOIN doctors AS d
+                    ON d.user_id = u.user_id
+                WHERE u.username = %s OR u.email = %s
+                LIMIT 1
+                """,
+                (identifier, identifier.lower()),
+            )
+            user = cursor.fetchone()
+
+            if user is None or not check_password_hash(user["password_hash"], password):
+                flash("Invalid doctor username/email or password.")
+                return render_template("doctor_login.html", hospitals=hospitals), 401
+
+            if user["role"] != "doctor":
+                flash("This login page is strictly for hospital-registered doctor accounts.")
+                return render_template("doctor_login.html", hospitals=hospitals), 403
+
+            if not user["user_active"] or not user["doctor_active"] or user["doctor_id"] is None:
+                flash("This doctor account is currently inactive. Contact your hospital administrator.")
+                return render_template("doctor_login.html", hospitals=hospitals), 403
+
+            if user["doctor_hospital_id"] != hospital_id:
+                flash("Selected hospital does not match your doctor registration.")
+                return render_template("doctor_login.html", hospitals=hospitals), 403
+
+            session.clear()
+            session.permanent = True
+            session["user_id"] = user["user_id"]
+            session["username"] = user["username"]
+            session["role"] = "doctor"
+            session["hospital_id"] = user["doctor_hospital_id"]
+            session["doctor_id"] = user["doctor_id"]
+            session["doctor_name"] = user["doctor_name"]
+
+            flash(f"Welcome back, Dr. {user['doctor_name']}!")
+            return redirect(url_for("doctor_dashboard"))
+
+    except mysql.connector.Error:
+        app.logger.exception("Doctor login database error")
+        return "Doctor login is temporarily unavailable.", 503
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
+
+    return render_template("doctor_login.html", hospitals=hospitals)
+
+
+@app.route("/doctor-dashboard")
+@doctor_required
+def doctor_dashboard():
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute(
+            """
+            SELECT
+                d.doctor_id,
+                d.full_name,
+                d.specialization,
+                d.qualification,
+                d.registration_no,
+                d.consultation_room,
+                d.available_days,
+                d.available_hours,
+                d.is_available,
+                h.hospital_id,
+                h.hospital_name,
+                h.city,
+                h.state,
+                u.username,
+                u.email
+            FROM doctors AS d
+            JOIN users AS u ON u.user_id = d.user_id
+            JOIN hospitals AS h ON h.hospital_id = d.hospital_id
+            WHERE u.user_id = %s
+            LIMIT 1
+            """,
+            (session["user_id"],),
+        )
+        doctor = cursor.fetchone()
+
+        if doctor is None:
+            session.clear()
+            flash("Doctor profile not found.")
+            return redirect(url_for("doctor_login"))
+
+        cursor.execute(
+            """
+            SELECT
+                COUNT(*) AS total_assigned,
+                SUM(CASE WHEN status IN ('doctor_selected', 'in_consultation') THEN 1 ELSE 0 END) AS active_queue,
+                SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed_count
+            FROM opd_appointments
+            WHERE doctor_id = %s
+            """,
+            (doctor["doctor_id"],),
+        )
+        stats = cursor.fetchone() or {"total_assigned": 0, "active_queue": 0, "completed_count": 0}
+
+        return render_template(
+            "doctor_dashboard.html",
+            doctor=doctor,
+            stats=stats,
+        )
+
+    except mysql.connector.Error:
+        app.logger.exception("Doctor dashboard database error")
+        return "Doctor dashboard is temporarily unavailable.", 503
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
+
+
+@app.route("/doctor/toggle-availability", methods=["POST"])
+@doctor_required
+def doctor_toggle_availability():
+    connection = None
+    cursor = None
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            "UPDATE doctors SET is_available = NOT is_available WHERE user_id = %s",
+            (session["user_id"],),
+        )
+        connection.commit()
+        flash("Consultation availability status updated.")
+    except mysql.connector.Error:
+        if connection is not None:
+            connection.rollback()
+        app.logger.exception("Failed toggling doctor availability")
+        flash("Could not update availability status.")
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
+
+    return redirect(url_for("doctor_dashboard"))
 
 
 @app.route("/hospital-dashboard")

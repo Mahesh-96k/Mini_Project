@@ -47,7 +47,7 @@
         }
 
         .portal-content {
-            width: min(960px, 100%);
+            width: min(1160px, 100%);
             margin: auto;
             padding: 50px 24px;
         }
@@ -84,8 +84,14 @@
 
         .portal-grid {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 24px;
+        }
+
+        @media (max-width: 920px) {
+            .portal-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
         }
 
         .portal-card {
@@ -122,6 +128,10 @@
             background: linear-gradient(90deg, #2563eb, #38bdf8);
         }
 
+        .portal-card.doctor-card:hover::before {
+            background: linear-gradient(90deg, #7c3aed, #a855f7);
+        }
+
         .portal-card:hover {
             transform: translateY(-5px);
             border-color: #cbd5e1;
@@ -148,6 +158,11 @@
         .hospital-icon {
             color: #2563eb;
             background: #eff6ff;
+        }
+
+        .doctor-icon {
+            color: #7c3aed;
+            background: #f5f3ff;
         }
 
         .portal-card h2 {
@@ -203,6 +218,15 @@
 
         .hospital-button:hover {
             box-shadow: 0 12px 24px -4px rgba(37, 99, 235, 0.45);
+        }
+
+        .doctor-button {
+            background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+            box-shadow: 0 8px 18px -4px rgba(124, 58, 237, 0.35);
+        }
+
+        .doctor-button:hover {
+            box-shadow: 0 12px 24px -4px rgba(124, 58, 237, 0.45);
         }
 
         .portal-secondary-btn {
@@ -292,11 +316,24 @@
                 <div class="portal-icon hospital-icon">+</div>
                 <h2>Hospital Portal</h2>
                 <p>
-                    For authorized hospital clinical staff to manage patient registrations, verify medical reports, and process official document access requests.
+                    For authorized hospital clinical staff to manage patient registrations, register doctors, triage OPD requests, and verify reports.
                 </p>
                 <div class="portal-actions">
                     <a class="portal-button hospital-button" href="{{ url_for('hospital_login') }}">
                         Continue as Hospital <span aria-hidden="true">&rarr;</span>
+                    </a>
+                </div>
+            </article>
+
+            <article class="portal-card doctor-card">
+                <div class="portal-icon doctor-icon">🩺</div>
+                <h2>Doctor Portal</h2>
+                <p>
+                    For hospital-registered clinicians to review OPD appointments, examine pre-visit vitals and lab reports, and log consultation summaries.
+                </p>
+                <div class="portal-actions">
+                    <a class="portal-button doctor-button" href="{{ url_for('doctor_login') }}">
+                        Continue as Doctor <span aria-hidden="true">&rarr;</span>
                     </a>
                 </div>
             </article>

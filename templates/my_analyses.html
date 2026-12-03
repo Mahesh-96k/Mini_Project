@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Analysis History | MediTrust</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .analyses-container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .analysis-card {
+            background: white;
+            padding: 24px 28px;
+            border-radius: 18px;
+            margin-bottom: 20px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+            border-left: 6px solid #64748b;
+            transition: all 0.22s ease;
+        }
+
+        .analysis-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+        }
+
+        .card-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .analysis-link {
+            color: #0f172a;
+            text-decoration: none;
+            font-size: 20px;
+            font-weight: 800;
+            transition: color 0.15s ease;
+        }
+
+        .analysis-link:hover {
+            color: #087f78;
+        }
+
+        .reference-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 6px;
+            color: #64748b;
+            font-size: 13px;
+            font-family: monospace;
+            background: #f1f5f9;
+            padding: 3px 10px;
+            border-radius: 6px;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin: 20px 0 16px;
+        }
+
+        .detail-box {
+            background: #f8fafc;
+            padding: 14px 16px;
+            border-radius: 12px;
+            border: 1px solid #f1f5f9;
+        }
+
+        .detail-label {
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+            margin-bottom: 6px;
+        }
+
+        .detail-value {
+            font-weight: 800;
+            font-size: 16px;
+            color: #0f172a;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12.5px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+        }
+
+        .risk-low {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        .risk-medium {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+
+        .risk-high {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecdd3;
+        }
+
+        .risk-unknown {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .status-badge {
+            background: #e0e7ff;
+            color: #3730a3;
+            border: 1px solid #c7d2fe;
+            font-size: 12px;
+        }
+
+        .score-bar {
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 10px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .score-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.4s ease;
+        }
+
+        .score-low {
+            background: #16a34a;
+        }
+
+        .score-medium {
+            background: #d97706;
+        }
+
+        .score-high {
+            background: #dc2626;
+        }
+
+        .view-details-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #087f78;
+            color: white;
+            padding: 9px 18px;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 13.5px;
+            transition: all 0.2s ease;
+        }
+
+        .view-details-btn:hover {
+            background: #066a65;
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body class="dashboard-page">
+
+<div class="app-shell">
+
+    <!-- WORKSPACE SIDEBAR -->
+    <aside class="sidebar">
+        <a class="sidebar-brand" href="{{ url_for('dashboard') }}">
+            <span class="brand-mark">M</span>
+            <span>MediTrust<small> PATIENT PORTAL</small></span>
+        </a>
+
+        <p class="nav-heading">WORKSPACE</p>
+
+        <nav class="sidebar-nav" aria-label="Patient navigation">
+            <a class="nav-link" href="{{ url_for('dashboard') }}">
+                <span class="nav-icon">⌂</span> Dashboard
+            </a>
+            <a class="nav-link" href="{{ url_for('health_manager') }}">
+                <span class="nav-icon">♥</span> Health Manager
+            </a>
+            <a class="nav-link" href="{{ url_for('blood_sugar') }}">
+                <span class="nav-icon">◉</span> Blood Sugar
+            </a>
+            <a class="nav-link" href="{{ url_for('blood_pressure') }}">
+                <span class="nav-icon">♥</span> Blood Pressure
+            </a>
+            <a class="nav-link" href="{{ url_for('verify_document') }}">
+                <span class="nav-icon">✓</span> Verify a Document
+            </a>
+            <a class="nav-link active" href="{{ url_for('my_analyses') }}">
+                <span class="nav-icon">◷</span> Analysis History
+            </a>
+            <a class="nav-link" href="{{ url_for('download_health_history_pdf') }}">
+                <span class="nav-icon">📄</span> Export Health PDF
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <p class="nav-heading">SECURITY &amp; PRIVACY</p>
+
+            <div class="sidebar-help">
+                <div class="help-icon">🛡️</div>
+                <strong>Two-Step Verification</strong>
+                <p>2FA active with 6-digit email OTP protection for health documents.</p>
+            </div>
+
+            <form method="post" action="{{ url_for('logout') }}">
+                <button class="logout-button" type="submit">
+                    <span class="nav-icon">↪</span> Sign out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="dashboard-main">
+
+        <!-- TOPBAR -->
+        <header class="topbar">
+            <div>
+                <span class="topbar-label">DOCUMENT AUDIT TRAIL</span>
+                <p class="topbar-title">Analysis Records &amp; Screening Archive</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 14px;">
+                <a href="{{ url_for('verify_document') }}" class="button button-primary" style="padding: 8px 16px; font-size: 13px; border-radius: 9px;">
+                    <span>+ Verify New Document</span>
+                </a>
+                <div class="topbar-profile">
+                    <div class="avatar" style="background: var(--teal); color: white;">
+                        {{ (full_name or session.get('username', 'P'))[:1]|upper }}
+                    </div>
+                    <div class="profile-text">
+                        <strong>{{ full_name or session.get('username', 'Patient') }}</strong>
+                        <span style="color: #059669; font-weight: 700;">{{ global_pid or 'Patient' }}</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="dashboard-content" style="padding: 32px 36px;">
+
+            <div class="analyses-container">
+
+                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+                    <div>
+                        <span class="eyebrow" style="color: #087f78; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase;">
+                            ARCHIVED REPORTS &amp; SCREENINGS
+                        </span>
+                        <h1 style="margin: 4px 0 0; font-size: 26px; font-weight: 800; color: #0f172a;">
+                            Document Analysis History
+                        </h1>
+                    </div>
+                    <span style="font-size: 13.5px; color: var(--muted); font-weight: 600;">
+                        {{ analyses|length }} Total Analyses Archived
+                    </span>
+                </div>
+
+                {% if analyses %}
+                    {% for item in analyses %}
+                        {% set risk = (item.risk_level or '')|lower|trim %}
+
+                        <section class="analysis-card" style="border-left-color: {% if risk == 'low' %}#10b981{% elif risk == 'medium' %}#f59e0b{% elif risk == 'high' %}#ef4444{% else %}#64748b{% endif %};">
+                            <div class="card-heading">
+                                <div>
+                                    <h2>
+                                        <a class="analysis-link" href="{{ url_for('analysis_details', analysis_id=item.analysis_id) }}">
+                                            Analysis #{{ item.analysis_id }} &rarr;
+                                        </a>
+                                    </h2>
+                                    <div class="reference-pill">
+                                        <span>MediTrust Ref:</span>
+                                        <strong>{{ item.internal_reference or "Not available" }}</strong>
+                                    </div>
+                                </div>
+
+                                <span class="badge {% if risk == 'low' %}risk-low{% elif risk == 'medium' %}risk-medium{% elif risk == 'high' %}risk-high{% else %}risk-unknown{% endif %}">
+                                    {{ item.risk_level or "Not assessed" }} Risk
+                                </span>
+                            </div>
+
+                            <div class="details-grid">
+                                <div class="detail-box">
+                                    <div class="detail-label">Date Submitted</div>
+                                    <div class="detail-value" style="font-size: 14.5px;">
+                                        {{ item.created_at.strftime('%d-%m-%Y %H:%M') if item.created_at else "Not available" }}
+                                    </div>
+                                </div>
+
+                                <div class="detail-box">
+                                    <div class="detail-label">Integrity Risk Score</div>
+                                    <div class="detail-value">
+                                        {{ item.risk_score }}/100
+                                    </div>
+                                    <div class="score-bar">
+                                        <div class="score-fill {% if (item.risk_score|int) < 20 %}score-low{% elif (item.risk_score|int) < 50 %}score-medium{% else %}score-high{% endif %}"
+                                             data-score="{{ item.risk_score|int }}">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="detail-box">
+                                    <div class="detail-label">Review Status</div>
+                                    <div class="detail-value" style="font-size: 14px;">
+                                        <span class="badge status-badge">
+                                            {{ (item.review_status or "Not available")|replace('_', ' ')|title }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; justify-content: flex-end; margin-top: 14px;">
+                                <a class="view-details-btn" href="{{ url_for('analysis_details', analysis_id=item.analysis_id) }}">
+                                    <span>View Analysis Details &amp; AI Summary</span> &rarr;
+                                </a>
+                            </div>
+                        </section>
+                    {% endfor %}
+
+                {% else %}
+                    <section class="analysis-card" style="text-align: center; padding: 48px 24px;">
+                        <span style="font-size: 42px; display: block; margin-bottom: 12px;">📁</span>
+                        <h2 style="font-size: 20px; font-weight: 800; color: #0f172a; margin: 0 0 8px;">
+                            No Document Analyses Yet
+                        </h2>
+                        <p style="color: #64748b; font-size: 14px; margin: 0 0 20px;">
+                            Upload your first laboratory report PDF or image scan to view clinical interpretations, biological correlations, and integrity screenings.
+                        </p>
+                        <a class="button button-primary" href="{{ url_for('verify_document') }}">
+                            Analyze Your First Report &rarr;
+                        </a>
+                    </section>
+                {% endif %}
+
+                <div class="notice-panel" style="background: #fffbeb; border: 1px solid #fef3c7; color: #92400e; padding: 16px 20px; border-radius: 12px; font-size: 12.5px; line-height: 1.6; margin-top: 24px;">
+                    <strong>Important Medical Notice:</strong> Risk scores and levels are automated screening indicators, not conclusive proof that a medical report is genuine or altered. Results provide informational triage to assist patients and healthcare providers. A low risk score does not guarantee clinical authenticity.
+                </div>
+
+            </div>
+
+        </div>
+    </main>
+
+</div>
+
+<script>
+document.querySelectorAll(".score-fill").forEach(function (bar) {
+    const score = Number(bar.dataset.score);
+    if (Number.isFinite(score)) {
+        bar.style.width = Math.max(0, Math.min(score, 100)) + "%";
+    }
+});
+</script>
+</body>
+</html>

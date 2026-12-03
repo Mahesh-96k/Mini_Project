@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Doctor Login | MediTrust</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="auth-page">
+    <main class="auth-layout">
+        <section class="auth-brand" style="background: radial-gradient(circle at 20% 20%, rgba(124, 58, 237, 0.30) 0%, transparent 50%), radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.22) 0%, transparent 55%), linear-gradient(145deg, #0f172a 0%, #1e1b4b 60%, #0f172a 100%);">
+            <div class="brand">
+                <span class="brand-mark" style="background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%); box-shadow: 0 8px 18px -4px rgba(124, 58, 237, 0.45);">M</span>
+                MediTrust
+            </div>
+
+            <div class="brand-content">
+                <span class="eyebrow" style="color: #c4b5fd;">CLINICIAN &amp; OPD WORKSPACE</span>
+                <h1>Pre-visit clarity.<br>Focused care.</h1>
+                <p>
+                    Review assigned OPD visits, analyze patient vitals and lab reports before consultation, and issue verified clinical summaries.
+                </p>
+            </div>
+
+            <div class="brand-footer">
+                MediTrust &middot; Doctor Portal
+            </div>
+        </section>
+
+        <section class="auth-panel">
+            <div class="auth-form-wrap">
+                <div class="brand mobile-brand">
+                    <span class="brand-mark" style="background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);">M</span>
+                    MediTrust
+                </div>
+
+                <span class="eyebrow" style="color: #7c3aed;">REGISTERED CLINICIAN</span>
+                <h2>Doctor Sign In</h2>
+                <p class="muted">
+                    Select your affiliated hospital and sign in using credentials provisioned by your hospital administrator.
+                </p>
+
+                {% for message in get_flashed_messages() %}
+                    <p class="alert">{{ message }}</p>
+                {% endfor %}
+
+                <form method="POST" action="{{ url_for('doctor_login') }}">
+                    <div class="form-group">
+                        <label for="hospital">Affiliated Hospital</label>
+                        <select id="hospital" name="hospital_id" required>
+                            <option value="">Choose your hospital</option>
+                            {% for hospital in hospitals %}
+                            <option value="{{ hospital.hospital_id }}">
+                                {{ hospital.hospital_name }} ({{ hospital.hospital_id }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="username">Doctor Username or Email</label>
+                        <input id="username" name="username" maxlength="150" autocomplete="username" placeholder="Enter username or email" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter password" required>
+                    </div>
+
+                    <button class="button button-primary button-full" type="submit" style="background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%); box-shadow: 0 8px 20px -4px rgba(124, 58, 237, 0.35);">
+                        Sign in to Doctor Portal &rarr;
+                    </button>
+                </form>
+
+                <p class="legal-note">
+                    Strict Zero-Trust Clinical Access: Doctors can only view records for patients with active OPD appointments assigned to them.
+                </p>
+
+                <p class="auth-switch-link" style="margin-top: 18px;">
+                    <a href="{{ url_for('home') }}" style="color: var(--muted); font-weight: 500;">
+                        &larr; Back to portal selection
+                    </a>
+                </p>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

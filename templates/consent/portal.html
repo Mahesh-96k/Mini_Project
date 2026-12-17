@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Consent Manager & Data Exchange | MediTrust</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --card-bg: #ffffff;
+            --border: #e2e8f0;
+        }
+        body {
+            background-color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #0f172a;
+        }
+        .navbar-custom {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+        }
+        .card-custom {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+            margin-bottom: 24px;
+        }
+        .table-custom th {
+            background: #f1f5f9;
+            font-size: 13px;
+            font-weight: 600;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 12px 14px;
+        }
+        .table-custom td {
+            padding: 12px 14px;
+            vertical-align: middle;
+            border-top: 1px solid #f1f5f9;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-custom">
+        <div class="container-fluid d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-3">
+                <a href="/dashboard" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Home</a>
+                <h5 class="mb-0 fw-bold text-dark"><i class="bi bi-shield-lock-fill text-primary me-2"></i> Patient Consent Directive Portal (FHIR & ABDM)</h5>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-light text-dark border px-3 py-2">Patient: {{ patient.full_name if patient else 'No Patient' }}</span>
+                <span class="badge bg-dark px-3 py-2 text-capitalize">{{ user.role }}</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-4">
+        <!-- Top Banner & Action Button -->
+        <div class="card-custom">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <h5 class="fw-bold mb-1">Electronic Health Record (EHR) Consent Directives</h5>
+                    <p class="text-muted mb-0">Manage third-party data sharing permissions for insurers, external specialists, and diagnostic networks.</p>
+                </div>
+                <div>
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newConsentModal">
+                        <i class="bi bi-plus-circle me-1"></i> Grant New Consent Directive
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Directives Table -->
+        <div class="card-custom">
+            <h6 class="fw-bold mb-3"><i class="bi bi-key-fill text-warning me-2"></i> Active & Past Consent Directives ({{ consents|length }})</h6>
+            <div class="table-responsive">
+                <table class="table table-custom mb-0">
+                    <thead>
+                        <tr>
+                            <th>Consent ID</th>
+                            <th>Authorized Requester</th>
+                            <th>Purpose</th>
+                            <th>Permitted Scope</th>
+                            <th>Validity Window</th>
+                            <th>Status</th>
+                            <th>Token Gateway</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in consents %}
+                        <tr>
+                            <td>#{{ c.consent_id }}</td>
+                            <td class="fw-bold">{{ c.requester_entity }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ c.purpose }}</span></td>
+                            <td><small class="text-muted">Docs: {{ c.document_ids }}</small></td>
+                            <td>
+                                <small class="d-block text-muted">From: {{ c.valid_from.strftime('%Y-%m-%d') if c.valid_from else '' }}</small>
+                                <small class="d-block text-dark fw-semibold">Until: {{ c.valid_until.strftime('%Y-%m-%d %H:%M') if c.valid_until else '' }}</small>
+                            </td>
+                            <td>
+                                {% if c.is_valid() %}
+                                    <span class="badge bg-success"><i class="bi bi-check-circle"></i> ACTIVE</span>
+                                {% elif c.status == 'REVOKED' %}
+                                    <span class="badge bg-danger"><i class="bi bi-slash-circle"></i> REVOKED</span>
+                                {% else %}
+                                    <span class="badge bg-secondary"><i class="bi bi-clock"></i> EXPIRED</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if c.is_valid() and documents %}
+                                    <a href="{{ url_for('consent.gateway_view', token=c.access_token, doc_id=documents[0].document_id) }}" target="_blank" class="btn btn-sm btn-outline-info">
+                                        <i class="bi bi-box-arrow-up-right"></i> Gateway Link
+                                    </a>
+                                {% else %}
+                                    <span class="text-muted small">Locked</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if c.is_valid() %}
+                                    <form action="{{ url_for('consent.revoke_directive', consent_id=c.consent_id) }}" method="POST" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Revoke this consent directive immediately?');">
+                                            <i class="bi bi-x-circle"></i> Revoke
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <span class="text-muted small">-</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center py-4 text-muted">No consent directives configured yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Grant New Consent -->
+    <div class="modal fade" id="newConsentModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="{{ url_for('consent.create_directive') }}" method="POST">
+                    <input type="hidden" name="patient_id" value="{{ patient.patient_id if patient else '' }}">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold"><i class="bi bi-shield-plus text-primary"></i> Grant Consent Directive</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Requester Entity / Organization</label>
+                            <input type="text" name="requester_entity" class="form-control" placeholder="e.g. Star Health Insurance, Dr. Rao Clinic" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Purpose of Access</label>
+                            <select name="purpose" class="form-select">
+                                <option value="INSURANCE_CLAIM_ADJUDICATION">Insurance Claim Adjudication</option>
+                                <option value="SECOND_OPINION">Specialist Second Opinion</option>
+                                <option value="TREATMENT">Ongoing Medical Treatment</option>
+                                <option value="CLINICAL_RESEARCH">Anonymized Clinical Research</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Document Scope</label>
+                            <select name="document_ids" class="form-select">
+                                <option value="ALL">All Current & Future Documents</option>
+                                {% for d in documents %}
+                                    <option value="{{ d.document_id }}">Only Doc #{{ d.document_id }} ({{ d.original_filename }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Validity Duration</label>
+                            <select name="duration_days" class="form-select">
+                                <option value="7">7 Days (Standard)</option>
+                                <option value="1">24 Hours (Urgent / Emergency)</option>
+                                <option value="30">30 Days (Extended Review)</option>
+                                <option value="90">90 Days</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Issue Tokenized Consent</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

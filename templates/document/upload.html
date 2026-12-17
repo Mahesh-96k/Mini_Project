@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Medical Document | MediTrust</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .upload-container { max-width: 800px; margin: 40px auto; padding: 0 20px; }
+        .dropzone {
+            border: 2px dashed #087E75;
+            background: #f0fdfa;
+            border-radius: 14px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            margin-top: 16px;
+        }
+        .dropzone:hover, .dropzone.dragover {
+            background: #ccfbf1;
+            border-color: #0f766e;
+            transform: scale(1.01);
+        }
+        .file-info-badge {
+            display: none;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-top: 16px;
+            text-align: left;
+        }
+        .progress-bar-wrap {
+            display: none;
+            width: 100%;
+            background: #e2e8f0;
+            border-radius: 6px;
+            height: 10px;
+            margin-top: 14px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: #087E75;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <header class="top-nav" style="background: white; border-bottom: 1px solid #e2e8f0; padding: 16px 30px; display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="background: #087E75; color: white; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; font-weight: 800;">M</div>
+            <strong style="font-size: 18px; color: #0f172a;">MediTrust Document Intelligence</strong>
+        </div>
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <a href="{{ url_for('document.list_documents') }}" style="color: #087E75; text-decoration: none; font-size: 14px; font-weight: 600;">Document Repository</a>
+            <span style="font-size: 14px; color: #64748b;">|</span>
+            <span style="font-size: 14px; color: #64748b;">User: <strong>{{ user.username }}</strong> ({{ user.role }})</span>
+            <a href="{{ url_for('auth.logout') }}" style="color: #ef4444; text-decoration: none; font-size: 14px;">Sign out</a>
+        </div>
+    </header>
+
+    <main class="upload-container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+            <div>
+                <span class="eyebrow" style="color: #087E75; font-weight: 700;">SECURE DOCUMENT INGESTION</span>
+                <h1 style="font-size: 26px; color: #0f172a; margin-top: 4px;">Upload Medical Document for OCR Extraction</h1>
+                <p style="color: #64748b;">Supports digital & scanned clinical laboratory reports and discharge summaries (PDF, PNG, JPG, JPEG up to 10MB).</p>
+            </div>
+            <a href="{{ url_for('document.list_documents') }}" class="button" style="text-decoration: none; border: 1px solid #cbd5e1; background: white; padding: 8px 16px; border-radius: 8px; font-size: 13px;">View All Documents</a>
+        </div>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="alert" style="margin-bottom: 20px;">
+                    {% for m in messages %}<p>{{ m }}</p>{% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="card" style="background: white; border: 1px solid #e2e8f0; border-radius: 14px; padding: 32px; box-shadow: 0 4px 14px rgba(0,0,0,0.04);">
+            <form id="uploadForm" method="post" action="{{ url_for('document.upload_document') }}" enctype="multipart/form-data">
+                
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label for="document_type" style="font-weight: 600; font-size: 14px;">Document Classification</label>
+                    <select id="document_type" name="document_type" style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: white; margin-top: 6px;">
+                        <option value="auto" selected>Auto-Detect Document Type (AI Classification)</option>
+                        <option value="lab_report">Clinical Laboratory Report (Blood, Urine, Biochemistry, CBC)</option>
+                        <option value="prescription">Doctor Prescription (Rx / Medications)</option>
+                        <option value="bill">Hospital / Pharmacy Bill & Invoice</option>
+                        <option value="discharge_summary">Discharge Summary / Clinical Notes</option>
+                        <option value="radiology_report">Radiology & Imaging Report (X-Ray, MRI, CT, USG)</option>
+                    </select>
+                </div>
+
+                {% if user.role in ['admin', 'reviewer', 'hospital_staff', 'lab_staff'] %}
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label for="patient_id" style="font-weight: 600; font-size: 14px;">Assign to Registered Patient</label>
+                    <select id="patient_id" name="patient_id" style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: white; margin-top: 6px;">
+                        <option value="">-- Create/Attach using Custom Name below --</option>
+                        {% for p in patients %}
+                            <option value="{{ p.patient_id }}">{{ p.full_name }} ({{ p.global_pid }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label for="custom_patient_name" style="font-weight: 600; font-size: 14px;">Or Enter Patient Name (if new)</label>
+                    <input id="custom_patient_name" name="custom_patient_name" type="text" placeholder="e.g. Ramesh Kulkarni" style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; margin-top: 6px;">
+                </div>
+                {% endif %}
+
+                <!-- DRAG AND DROP ZONE -->
+                <div class="dropzone" id="dropzone">
+                    <input type="file" id="document_file" name="document_file" accept=".pdf,.png,.jpg,.jpeg" style="display: none;" required>
+                    <div style="font-size: 40px; color: #087E75;">📄</div>
+                    <h3 style="margin: 10px 0 4px; color: #0f172a; font-size: 17px;">Drag and drop your file here, or click to browse</h3>
+                    <p style="color: #64748b; font-size: 13px; margin: 0;">Accepted formats: PDF, PNG, JPG, JPEG (Max: 10 MB)</p>
+                </div>
+
+                <!-- FILE SELECTION PREVIEW BADGE -->
+                <div class="file-info-badge" id="fileInfo">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <strong id="fileName" style="color: #0f172a; font-size: 14px;">document.pdf</strong>
+                            <div id="fileMeta" style="font-size: 12px; color: #64748b;">PDF Document · 1.2 MB</div>
+                        </div>
+                        <button type="button" id="removeFileBtn" style="background: none; border: none; color: #ef4444; font-size: 13px; cursor: pointer; text-decoration: underline;">Change file</button>
+                    </div>
+                    <div class="progress-bar-wrap" id="progressBarWrap">
+                        <div class="progress-bar-fill" id="progressBarFill"></div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 26px;">
+                    <button class="button button-primary button-full" type="submit" id="submitBtn" style="padding: 14px; font-size: 15px; font-weight: 600; border-radius: 8px; background: #087E75; color: white; border: none; cursor: pointer; width: 100%;">
+                        Upload & Run OCR Extraction <span aria-hidden="true">→</span>
+                    </button>
+                </div>
+
+                <div style="display: flex; gap: 8px; align-items: center; margin-top: 18px; font-size: 12px; color: #64748b;">
+                    <span>🔒</span>
+                    <span>Documents are encrypted, SHA-256 fingerprinted, and never altered during extraction.</span>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('document_file');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileMeta = document.getElementById('fileMeta');
+        const removeFileBtn = document.getElementById('removeFileBtn');
+        const uploadForm = document.getElementById('uploadForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const progressBarWrap = document.getElementById('progressBarWrap');
+        const progressBarFill = document.getElementById('progressBarFill');
+
+        dropzone.addEventListener('click', () => fileInput.click());
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.add('dragover');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.remove('dragover');
+            });
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files && files.length > 0) {
+                fileInput.files = files;
+                updateFileBadge(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files && fileInput.files.length > 0) {
+                updateFileBadge(fileInput.files[0]);
+            }
+        });
+
+        removeFileBtn.addEventListener('click', () => {
+            fileInput.value = '';
+            fileInfo.style.display = 'none';
+            dropzone.style.display = 'block';
+        });
+
+        function updateFileBadge(file) {
+            const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+            if (file.size > 10 * 1024 * 1024) {
+                alert('File size exceeds the 10 MB limit!');
+                fileInput.value = '';
+                return;
+            }
+            fileName.textContent = file.name;
+            fileMeta.textContent = `${file.type || 'Document'} · ${sizeMb} MB`;
+            dropzone.style.display = 'none';
+            fileInfo.style.display = 'block';
+        }
+
+        uploadForm.addEventListener('submit', () => {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Uploading & Extracting Text... Please wait';
+            progressBarWrap.style.display = 'block';
+            let width = 0;
+            const interval = setInterval(() => {
+                if (width >= 90) clearInterval(interval);
+                else {
+                    width += 10;
+                    progressBarFill.style.width = width + '%';
+                }
+            }, 300);
+        });
+    </script>
+</body>
+</html>

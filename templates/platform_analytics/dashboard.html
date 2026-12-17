@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Platform Analytics & SLA Intelligence | MediTrust</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --card-bg: #ffffff;
+            --border: #e2e8f0;
+        }
+        body {
+            background-color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #0f172a;
+        }
+        .navbar-custom {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+        }
+        .stat-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+            height: 100%;
+        }
+        .stat-val {
+            font-size: 26px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .card-custom {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+            margin-bottom: 24px;
+        }
+        .table-custom th {
+            background: #f1f5f9;
+            font-size: 13px;
+            font-weight: 600;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 12px 14px;
+        }
+        .table-custom td {
+            padding: 12px 14px;
+            vertical-align: middle;
+            border-top: 1px solid #f1f5f9;
+        }
+        .badge-sla-met { background-color: #10b981; color: #fff; }
+        .badge-sla-breach { background-color: #ef4444; color: #fff; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-custom">
+        <div class="container-fluid d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-3">
+                <a href="/dashboard" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Home</a>
+                <h5 class="mb-0 fw-bold text-dark"><i class="bi bi-graph-up-arrow text-primary me-2"></i> Enterprise Platform Analytics & SLA Cockpit</h5>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-light text-dark border px-3 py-2"><i class="bi bi-shield-check text-success"></i> National Audit Mode</span>
+                <span class="badge bg-dark px-3 py-2 text-capitalize">{{ user.role }}</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4 px-4">
+        <!-- KPI Row -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-2">
+                <div class="stat-card">
+                    <span class="text-muted small fw-semibold">Total Documents</span>
+                    <div class="stat-val mt-2">{{ summary.total_documents }}</div>
+                    <small class="text-muted"><i class="bi bi-files"></i> Ingested</small>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="stat-card">
+                    <span class="text-muted small fw-semibold">Platform Fraud Rate</span>
+                    <div class="stat-val mt-2 {% if summary.fraud_rate_pct > 20 %}text-danger{% else %}text-success{% endif %}">
+                        {{ summary.fraud_rate_pct }}%
+                    </div>
+                    <small class="text-danger"><i class="bi bi-flag-fill"></i> {{ summary.total_flagged }} flagged</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <span class="text-muted small fw-semibold">Prevented Fraud Claims</span>
+                    <div class="stat-val mt-2 text-success">&#8377; {{ "{:,.0f}".format(summary.prevented_fraud_amount) }}</div>
+                    <small class="text-muted">Total Exposure: &#8377; {{ "{:,.0f}".format(summary.total_claims_amount) }}</small>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="stat-card">
+                    <span class="text-muted small fw-semibold">SLA Compliance</span>
+                    <div class="stat-val mt-2 {% if sla_stats.sla_compliance_pct >= 90 %}text-success{% else %}text-warning{% endif %}">
+                        {{ sla_stats.sla_compliance_pct }}%
+                    </div>
+                    <small class="text-muted">Target: &lt; 24h TAT</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <span class="text-muted small fw-semibold">Average Adjudication TAT</span>
+                    <div class="stat-val mt-2">{{ sla_stats.average_tat_hours }} hrs</div>
+                    <small class="text-muted">Median TAT: {{ sla_stats.median_tat_hours }} hrs</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <!-- Left: Facility Risk Heatmap -->
+            <div class="col-lg-7">
+                <div class="card-custom h-100 mb-0">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold mb-0"><i class="bi bi-geo-alt-fill text-danger me-2"></i> Facility & Hospital Fraud Heatmap</h6>
+                        <span class="badge bg-light text-dark border">{{ facilities|length }} Registered Facilities</span>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-custom mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Facility Name</th>
+                                    <th>Location</th>
+                                    <th>Audited Docs</th>
+                                    <th>Flagged</th>
+                                    <th>Incidence %</th>
+                                    <th>Mean Risk</th>
+                                    <th>Outlier Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for f in facilities %}
+                                <tr>
+                                    <td class="fw-semibold">{{ f.facility_name }}</td>
+                                    <td><small class="text-muted">{{ f.city }}, {{ f.state }}</small></td>
+                                    <td>{{ f.document_count }}</td>
+                                    <td><span class="badge bg-light text-dark border">{{ f.flagged_count }}</span></td>
+                                    <td>
+                                        <div class="progress" style="height: 8px; width: 70px;">
+                                            <div class="progress-bar {% if f.fraud_incidence_pct >= 40 %}bg-danger{% elif f.fraud_incidence_pct >= 20 %}bg-warning{% else %}bg-success{% endif %}"
+                                                 style="width: {{ f.fraud_incidence_pct }}%;"></div>
+                                        </div>
+                                        <small>{{ f.fraud_incidence_pct }}%</small>
+                                    </td>
+                                    <td>
+                                        <span class="fw-bold {% if f.mean_risk_score >= 50 %}text-danger{% elif f.mean_risk_score >= 20 %}text-warning{% else %}text-success{% endif %}">
+                                            {{ f.mean_risk_score }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if f.blacklisted %}
+                                            <span class="badge bg-danger"><i class="bi bi-slash-circle"></i> BLACKLISTED</span>
+                                        {% elif f.is_outlier %}
+                                            <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle"></i> ANOMALOUS</span>
+                                        {% else %}
+                                            <span class="badge bg-success"><i class="bi bi-check-circle"></i> NORMAL</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="7" class="text-center py-4 text-muted">No facility audit data recorded yet.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: AI vs Human Decision Alignment Matrix -->
+            <div class="col-lg-5">
+                <div class="card-custom h-100 mb-0">
+                    <h6 class="fw-bold mb-3"><i class="bi bi-cpu text-primary me-2"></i> AI Screening vs Human Decision Alignment</h6>
+                    
+                    <div class="p-3 bg-light rounded-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-semibold">Human-AI Agreement Rate</span>
+                            <span class="fs-4 fw-bold text-success">{{ alignment.agreement_rate_pct }}%</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <span class="fw-semibold">AI Flag Precision (True Positives)</span>
+                            <span class="fs-4 fw-bold text-primary">{{ alignment.ai_precision_pct }}%</span>
+                        </div>
+                    </div>
+
+                    <table class="table table-bordered text-center align-middle mb-3">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Confusion Matrix</th>
+                                <th>Human Verified</th>
+                                <th>Human Rejected</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th class="table-light">AI Clean (Low/Med)</th>
+                                <td class="bg-success text-white fw-bold">TN: {{ alignment.true_negative }}</td>
+                                <td class="bg-danger text-white fw-bold">FN: {{ alignment.false_negative }}</td>
+                            </tr>
+                            <tr>
+                                <th class="table-light">AI Flag (High/Crit)</th>
+                                <td class="bg-warning text-dark fw-bold">FP: {{ alignment.false_positive }}</td>
+                                <td class="bg-success text-white fw-bold">TP: {{ alignment.true_positive }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <small class="text-muted d-block">
+                        <i class="bi bi-info-circle"></i> Evaluates consistency between multi-modal automated risk models and verified adjudicator resolutions.
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reviewer Productivity Table -->
+        <div class="card-custom">
+            <h6 class="fw-bold mb-3"><i class="bi bi-people-fill text-info me-2"></i> Adjudicator Throughput & SLA Resolution Performance</h6>
+            <div class="table-responsive">
+                <table class="table table-custom mb-0">
+                    <thead>
+                        <tr>
+                            <th>Reviewer Name</th>
+                            <th>Role</th>
+                            <th>Total Cases Resolved</th>
+                            <th>Verified</th>
+                            <th>Rejected</th>
+                            <th>Rejection Rate %</th>
+                            <th>Average Resolution TAT</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in reviewers %}
+                        <tr>
+                            <td class="fw-semibold">{{ r.full_name }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ r.role }}</span></td>
+                            <td><span class="badge bg-primary fs-6">{{ r.total_cases_resolved }}</span></td>
+                            <td class="text-success fw-bold">{{ r.verified_count }}</td>
+                            <td class="text-danger fw-bold">{{ r.rejected_count }}</td>
+                            <td>{{ r.rejection_rate_pct }}%</td>
+                            <td>{{ r.avg_tat_hours }} hrs</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-4 text-muted">No reviewer resolution data available.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

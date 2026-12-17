@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verification History & Audit Archive | MediTrust</title>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f8fafc;
+            color: var(--text-dark);
+            line-height: 1.5;
+        }
+        .top-nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-dark);
+            text-decoration: none;
+        }
+        .brand-badge {
+            background: var(--primary);
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+        .nav-links { display: flex; gap: 16px; align-items: center; }
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 6px;
+        }
+        .nav-link:hover, .nav-link.active { color: var(--primary); background: var(--primary-light); }
+        .container {
+            max-width: 1240px;
+            margin: 28px auto 60px;
+            padding: 0 24px;
+        }
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .page-title { font-size: 24px; font-weight: 800; }
+        .page-subtitle { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+        .table-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th {
+            background: #f8fafc;
+            color: var(--text-muted);
+            text-align: left;
+            padding: 12px 16px;
+            font-weight: 600;
+            font-size: 11px;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+        }
+        td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #fdfefe; }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .badge-verified { background: var(--success-bg); color: var(--success); }
+        .badge-rejected { background: var(--danger-bg); color: var(--danger); }
+        .btn-view {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .btn-view:hover { text-decoration: underline; }
+        .pagination {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 16px 20px;
+            background: #f8fafc;
+            border-top: 1px solid var(--border);
+        }
+        .page-item {
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            background: #fff;
+            color: var(--text-dark);
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        .page-item.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="/" class="brand">
+            <div class="brand-badge">M</div>
+            <span>MediTrust Verification Hub</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/cases" class="nav-link">Case Queue</a>
+            <a href="/cases/history" class="nav-link active">Verification History</a>
+            {% if session.get('role') == 'admin' %}
+            <a href="/audit/logs" class="nav-link">Audit Trail</a>
+            <a href="/auth/login-activity" class="nav-link">Login Security</a>
+            {% endif %}
+            <a href="/notifications" class="nav-link">Notifications</a>
+            <a href="/auth/logout" class="nav-link">Sign Out</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Verification Audit History</h1>
+                <p class="page-subtitle">Historical record of human reviewer decisions, actions, and justifications</p>
+            </div>
+            <div style="display:flex; gap:10px; align-items:center;">
+                <a href="/cases/history/export/csv" class="btn-view">Export CSV</a>
+                <a href="/cases/history/export/excel" class="btn-view">Export Excel (.xlsx)</a>
+                <a href="/cases/history/export/pdf" class="btn-view">Export PDF</a>
+                <a href="/cases" style="color: var(--primary); text-decoration: none; font-weight: 600; margin-left:6px;">&larr; Back to Active Queue</a>
+            </div>
+        </div>
+
+        <div class="table-card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Case #</th>
+                        <th>Document</th>
+                        <th>Reviewer</th>
+                        <th>Transition</th>
+                        <th>Decision</th>
+                        <th>Notes & Reasons</th>
+                        <th>Timestamp</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if cases %}
+                        {% for c in cases %}
+                        <tr>
+                            <td><strong>#{{ c.case_id }}</strong></td>
+                            <td>
+                                <div>Doc #{{ c.document_id }}</div>
+                                <div style="font-size: 11px; color: var(--text-muted);">{{ c.document.original_filename if c.document else 'N/A' }}</div>
+                            </td>
+                            <td>
+                                <strong>{{ c.reviewer.full_name if c.reviewer else 'Unknown' }}</strong>
+                                <div style="font-size: 11px; color: var(--text-muted);">@{{ c.reviewer.username if c.reviewer else 'N/A' }}</div>
+                            </td>
+                            <td>
+                                <span style="color: var(--text-muted);">{{ c.previous_status }}</span> &rarr;
+                                <strong>{{ c.decision }}</strong>
+                            </td>
+                            <td>
+                                <span class="badge badge-{{ c.decision }}">{{ c.decision }}</span>
+                            </td>
+                            <td>
+                                {% if c.rejection_reason %}
+                                <div style="color: var(--danger); font-size: 12px; margin-bottom: 2px;">
+                                    <strong>Rejection:</strong> {{ c.rejection_reason }}
+                                </div>
+                                {% endif %}
+                                {% if c.notes %}
+                                <div style="color: var(--text-muted); font-size: 12px;">{{ c.notes }}</div>
+                                {% endif %}
+                                {% if not c.rejection_reason and not c.notes %}
+                                <span style="color: var(--text-muted);">&mdash;</span>
+                                {% endif %}
+                            </td>
+                            <td style="color: var(--text-muted); font-size: 12px;">
+                                {{ c.created_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                            </td>
+                            <td>
+                                <a href="/cases/{{ c.document_id }}" class="btn-view">Inspect &rarr;</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="8" style="text-align: center; padding: 48px; color: var(--text-muted);">
+                                No verification audit history recorded yet.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+
+            {% if pagination and pagination.pages > 1 %}
+            <div class="pagination">
+                {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if page_num %}
+                        {% if page_num == pagination.page %}
+                            <span class="page-item active">{{ page_num }}</span>
+                        {% else %}
+                            <a href="/cases/history?page={{ page_num }}" class="page-item">{{ page_num }}</a>
+                        {% endif %}
+                    {% else %}
+                        <span class="page-item" style="border: none;">...</span>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </main>
+</body>
+</html>

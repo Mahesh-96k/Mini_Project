@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Billing Discrepancy Forensic Audit Report | MediTrust</title>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --info: #2563eb;
+            --info-bg: #eff6ff;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f8fafc;
+            color: var(--text-dark);
+            line-height: 1.5;
+        }
+        .top-nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-dark);
+            text-decoration: none;
+        }
+        .brand-badge {
+            background: var(--primary);
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+        .nav-links { display: flex; gap: 16px; align-items: center; }
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 14px;
+            padding: 6px 12px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: var(--primary);
+            background: var(--primary-light);
+        }
+        .container {
+            max-width: 1100px;
+            margin: 32px auto;
+            padding: 0 20px;
+        }
+        .header-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .score-banner {
+            border-radius: 14px;
+            padding: 24px 30px;
+            color: #fff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        .score-banner.clean {
+            background: linear-gradient(135deg, #15803d 0%, #16a34a 100%);
+        }
+        .score-banner.minor {
+            background: linear-gradient(135deg, #b45309 0%, #d97706 100%);
+        }
+        .score-banner.flagged {
+            background: linear-gradient(135deg, #b91c1c 0%, #dc2626 100%);
+        }
+        .score-circle {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(4px);
+            border: 2px solid rgba(255,255,255,0.4);
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 22px;
+            line-height: 1.1;
+        }
+        .score-circle span {
+            font-size: 11px;
+            font-weight: 600;
+            opacity: 0.9;
+        }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .metric-card {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .metric-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .metric-val {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-dark);
+        }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .card h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .finding-box {
+            padding: 14px 18px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            border-left: 4px solid;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .finding-critical {
+            background: var(--danger-bg);
+            border-color: var(--danger);
+            color: #991b1b;
+        }
+        .finding-warning {
+            background: var(--warning-bg);
+            border-color: var(--warning);
+            color: #92400e;
+        }
+        .finding-info {
+            background: var(--info-bg);
+            border-color: var(--info);
+            color: #1e40af;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th, td {
+            padding: 12px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .badge-clean { background: var(--success-bg); color: var(--success); }
+        .badge-minor { background: var(--warning-bg); color: var(--warning); }
+        .badge-flagged { background: var(--danger-bg); color: var(--danger); }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 9px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            text-decoration: none;
+            background: #fff;
+            color: var(--text-dark);
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="/" class="brand">
+            <span class="brand-badge">M</span>
+            <span>MediTrust</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/patients" class="nav-link">Patients</a>
+            <a href="/compare" class="nav-link">Compare Reports</a>
+            <a href="/consistency" class="nav-link">Rx Consistency</a>
+            <a href="/billing" class="nav-link active">Billing Audit</a>
+            <a href="/verify/cases" class="nav-link">Cases</a>
+            <a href="/auth/logout" class="nav-link">Sign Out</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="header-actions">
+            <div>
+                <a href="/billing" style="color: var(--primary); text-decoration: none; font-size: 13px; font-weight: 600;">
+                    &larr; Back to Billing Hub
+                </a>
+                <h1 style="font-size: 22px; font-weight: 700; margin-top: 4px;">
+                    Forensic Billing Audit #{{ audit.audit_id }}
+                </h1>
+                <p style="font-size: 13px; color: var(--text-muted);">
+                    Patient: <strong>{{ audit.patient_name }}</strong> | Bill Date: {{ audit.bill_date }} | Audited At: {{ audit.audited_at }}
+                </p>
+            </div>
+            <div style="display: flex; gap: 8px;">
+                <a href="/billing/api/audit/{{ audit.bill_doc_id }}?rx_id={{ rx_doc.document_id if rx_doc else '' }}&lab_id={{ lab_doc.document_id if lab_doc else '' }}" target="_blank" class="btn">
+                    JSON API
+                </a>
+                <button onclick="window.print()" class="btn btn-primary">
+                    Print Report
+                </button>
+            </div>
+        </div>
+
+        <!-- Discrepancy Score Banner -->
+        <div class="score-banner {% if audit.audit_status == 'clean' %}clean{% elif audit.audit_status == 'minor_discrepancy' %}minor{% else %}flagged{% endif %}">
+            <div>
+                <span class="badge" style="background: rgba(255,255,255,0.25); color: #fff; margin-bottom: 8px;">
+                    Audit Status: {{ audit.audit_status|replace('_', ' ')|title }}
+                </span>
+                <h2 style="font-size: 20px; font-weight: 700; margin-top: 4px;">
+                    {% if audit.audit_status == 'clean' %}
+                        Clean Medical Invoice — Validated
+                    {% elif audit.audit_status == 'minor_discrepancy' %}
+                        Minor Billing Inconsistencies Detected
+                    {% else %}
+                        Potential Billing Fraud Detected — High Risk
+                    {% endif %}
+                </h2>
+                <p style="font-size: 13px; opacity: 0.9; margin-top: 4px; max-width: 600px;">
+                    Reconciled against line item arithmetic, duplicate service charges, treating physician prescriptions, and completed laboratory tests.
+                </p>
+            </div>
+            <div class="score-circle">
+                <div>{{ "%.0f"|format(audit.discrepancy_score) }}</div>
+                <span>/ 100</span>
+            </div>
+        </div>
+
+        <!-- Metrics Grid -->
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-title">Billed Grand Total</div>
+                <div class="metric-val">₹{{ "%.2f"|format(audit.total_billed_amount) }}</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-title">Calculated Sum</div>
+                <div class="metric-val" style="{% if not audit.math_valid %}color: var(--danger);{% endif %}">
+                    ₹{{ "%.2f"|format(audit.calculated_sum_amount) }}
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-title">Math Status</div>
+                <div class="metric-val">
+                    {% if audit.math_valid %}
+                    <span style="color: var(--success); font-size: 16px;">Verified Exact</span>
+                    {% else %}
+                    <span style="color: var(--danger); font-size: 16px;">₹{{ "%.2f"|format(audit.math_discrepancy_amount) }} Diff</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-title">Duplicate Items</div>
+                <div class="metric-val" style="{% if audit.duplicate_items|length > 0 %}color: var(--danger);{% endif %}">
+                    {{ audit.duplicate_items|length }}
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-title">Phantom Tests</div>
+                <div class="metric-val" style="{% if audit.unperformed_tests|length > 0 %}color: var(--danger);{% endif %}">
+                    {{ audit.unperformed_tests|length }}
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-title">Unprescribed Meds</div>
+                <div class="metric-val" style="{% if audit.unprescribed_items|length > 0 %}color: var(--warning);{% endif %}">
+                    {{ audit.unprescribed_items|length }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Discrepancy Findings -->
+        {% if audit.findings %}
+        <div class="card">
+            <h2>Discrepancy & Fraud Findings ({{ audit.findings|length }})</h2>
+            {% for f in audit.findings %}
+            <div class="finding-box {% if f.severity == 'critical' %}finding-critical{% elif f.severity == 'warning' %}finding-warning{% else %}finding-info{% endif %}">
+                <div>
+                    <strong>[{{ f.code }}]</strong> {{ f.message }}
+                </div>
+                {% if f.discrepancy_amount %}
+                <div style="font-weight: 700; font-size: 14px; white-space: nowrap; margin-left: 12px;">
+                    ₹{{ "%.2f"|format(f.discrepancy_amount) }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="card" style="border-left: 4px solid var(--success); background: var(--success-bg);">
+            <div style="display: flex; gap: 12px; align-items: center; color: var(--success);">
+                <div style="font-size: 24px;">✓</div>
+                <div>
+                    <strong style="font-size: 15px;">Zero Discrepancies Found</strong>
+                    <p style="font-size: 13px; margin-top: 2px;">
+                        All item prices accurately match the stated total, no duplicate charges exist, and all items conform to clinical documentation.
+                    </p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Line Items Table -->
+        <div class="card">
+            <h2>Billed Service & Medication Line Items ({{ audit.line_items|length }})</h2>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Description</th>
+                            <th>Category</th>
+                            <th>Qty</th>
+                            <th>Unit Price</th>
+                            <th>Total Price</th>
+                            <th>Audit Verification</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in audit.line_items %}
+                        {% set is_dup = item in audit.duplicate_items %}
+                        {% set is_phantom = item in audit.unperformed_tests %}
+                        {% set is_unprescribed = item in audit.unprescribed_items %}
+                        {% set is_unbundled = item in audit.unbundled_items %}
+                        <tr style="{% if is_dup or is_phantom or is_unbundled %}background: #fff5f5;{% elif is_unprescribed %}background: #fffbeb;{% endif %}">
+                            <td>{{ loop.index }}</td>
+                            <td>
+                                <strong>{{ item.item_name }}</strong>
+                                {% if item.canonical_name != item.item_name %}
+                                <div style="font-size: 11px; color: var(--text-muted);">
+                                    Canonical: {{ item.canonical_name }}
+                                </div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge" style="background: #e2e8f0; color: #475569;">
+                                    {{ item.category|title }}
+                                </span>
+                            </td>
+                            <td>{{ "%.1f"|format(item.quantity) }}</td>
+                            <td>₹{{ "%.2f"|format(item.unit_price) }}</td>
+                            <td><strong>₹{{ "%.2f"|format(item.total_price) }}</strong></td>
+                            <td>
+                                {% if is_phantom %}
+                                <span class="badge badge-flagged">Phantom Lab Test</span>
+                                {% elif is_dup %}
+                                <span class="badge badge-flagged">Duplicate Charge</span>
+                                {% elif is_unbundled %}
+                                <span class="badge badge-flagged">Unbundled Package</span>
+                                {% elif is_unprescribed %}
+                                <span class="badge badge-minor">Unprescribed</span>
+                                {% else %}
+                                <span class="badge badge-clean">Verified</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr style="font-weight: 700; background: #f8fafc; font-size: 14px;">
+                            <td colspan="5" style="text-align: right;">Calculated Line Items Total:</td>
+                            <td colspan="2">₹{{ "%.2f"|format(audit.calculated_sum_amount) }}</td>
+                        </tr>
+                        <tr style="font-weight: 700; background: #f1f5f9; font-size: 14px;">
+                            <td colspan="5" style="text-align: right;">Billed Invoice Total:</td>
+                            <td colspan="2">₹{{ "%.2f"|format(audit.total_billed_amount) }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <!-- Category Verification Panels: Consultation, Medicine, Lab & Procedure Comparison -->
+        {% if audit.consultation_analysis is defined %}
+        <div class="card">
+            <h2>Category-Level Tariff &amp; Verification Analysis</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 16px;">
+                <div style="padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: #f8fafc;">
+                    <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Consultation Fees</div>
+                    <div style="font-size: 18px; font-weight: 800; margin-top: 4px;">₹{{ "%.2f"|format(audit.consultation_analysis.total_amount) }}</div>
+                    <div style="font-size: 12px; color: var(--text-muted);">{{ audit.consultation_analysis.count }} visit(s) · Status: <strong>{{ audit.consultation_analysis.status }}</strong></div>
+                </div>
+                <div style="padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: #f8fafc;">
+                    <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Medicine Billing</div>
+                    <div style="font-size: 18px; font-weight: 800; margin-top: 4px;">₹{{ "%.2f"|format(audit.medicine_comparison.total_amount) }}</div>
+                    <div style="font-size: 12px; color: var(--text-muted);">{{ audit.medicine_comparison.count }} item(s) · {{ audit.medicine_comparison.unprescribed_count }} unprescribed</div>
+                </div>
+                <div style="padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: #f8fafc;">
+                    <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Laboratory Billing</div>
+                    <div style="font-size: 18px; font-weight: 800; margin-top: 4px;">₹{{ "%.2f"|format(audit.lab_verification.total_amount) }}</div>
+                    <div style="font-size: 12px; color: var(--text-muted);">{{ audit.lab_verification.count }} test(s) · {{ audit.lab_verification.unperformed_count }} phantom</div>
+                </div>
+                <div style="padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: #f8fafc;">
+                    <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Procedures &amp; Room</div>
+                    <div style="font-size: 18px; font-weight: 800; margin-top: 4px;">{{ audit.procedure_comparison|length }} item(s)</div>
+                    <div style="font-size: 12px; color: var(--text-muted);">{{ audit.repeated_charges|length }} repeated · {{ audit.unusual_patterns|length }} pattern alert(s)</div>
+                </div>
+            </div>
+
+            {% if audit.procedure_comparison %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Procedure / Room Charge</th>
+                        <th>Billed Price</th>
+                        <th>Tariff Ceiling</th>
+                        <th>Excess</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pc in audit.procedure_comparison %}
+                    <tr>
+                        <td><strong>{{ pc.item_name }}</strong></td>
+                        <td>₹{{ "%.2f"|format(pc.billed_price) }}</td>
+                        <td>₹{{ "%.2f"|format(pc.benchmark_max) }}</td>
+                        <td>₹{{ "%.2f"|format(pc.excess_amount) }}</td>
+                        <td>
+                            {% if pc.flagged %}
+                                <span class="badge badge-flagged">Overcharge</span>
+                            {% else %}
+                                <span class="badge badge-clean">Within Tariff</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Reconciliation Documents Info -->
+        <div class="card">
+            <h2>Cross-Reconciliation Sources</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;">
+                <div style="padding: 14px; border: 1px solid var(--border); border-radius: 8px;">
+                    <div style="font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">
+                        Physician Prescription
+                    </div>
+                    {% if rx_doc %}
+                    <div style="font-size: 14px; font-weight: 600; margin-top: 4px;">
+                        Doc #{{ rx_doc.document_id }} - {{ rx_doc.original_filename }}
+                    </div>
+                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                        Uploaded: {{ rx_doc.upload_timestamp.strftime('%Y-%m-%d') if rx_doc.upload_timestamp else 'N/A' }}
+                    </div>
+                    {% else %}
+                    <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+                        No prescription linked for this audit run.
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div style="padding: 14px; border: 1px solid var(--border); border-radius: 8px;">
+                    <div style="font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">
+                        Diagnostic Lab Report
+                    </div>
+                    {% if lab_doc %}
+                    <div style="font-size: 14px; font-weight: 600; margin-top: 4px;">
+                        Doc #{{ lab_doc.document_id }} - {{ lab_doc.original_filename }}
+                    </div>
+                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                        Uploaded: {{ lab_doc.upload_timestamp.strftime('%Y-%m-%d') if lab_doc.upload_timestamp else 'N/A' }}
+                    </div>
+                    {% else %}
+                    <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+                        No lab report linked for this audit run.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HL7 FHIR R4 Bundle Explorer #{{ doc.document_id }} | MediTrust</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --border: #e2e8f0;
+        }
+        body {
+            background-color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #0f172a;
+        }
+        .navbar-custom {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+        }
+        .card-custom {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+        }
+        .stat-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            text-align: center;
+        }
+        .stat-val {
+            font-size: 22px;
+            font-weight: 700;
+        }
+        .json-viewer {
+            background: #0f172a;
+            color: #38bdf8;
+            border-radius: 8px;
+            padding: 20px;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 13px;
+            max-height: 600px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-custom">
+    <div class="container-fluid">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="/">
+            <span class="badge bg-success rounded-pill px-3 py-2"><i class="bi bi-box-seam-fill"></i> MediTrust</span>
+            <span>HL7 FHIR R4 Interoperability</span>
+        </a>
+        <div class="d-flex align-items-center gap-3">
+            <span class="text-muted small"><i class="bi bi-person-circle"></i> {{ user.full_name }}</span>
+            <a href="{{ url_for('document.view_extraction', doc_id=doc.document_id) }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left"></i> Back to Extraction
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid py-4 px-4">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <h3 class="fw-bold mb-0">HL7 FHIR R4 Document Bundle #{{ doc.document_id }}</h3>
+                {% if validation and validation.valid %}
+                    <span class="badge bg-success px-3 py-2"><i class="bi bi-check-circle-fill"></i> FHIR R4 Schema Compliant</span>
+                {% else %}
+                    <span class="badge bg-warning text-dark px-3 py-2"><i class="bi bi-exclamation-circle"></i> Schema Warning</span>
+                {% endif %}
+            </div>
+            <p class="text-muted mb-0">
+                <strong>Source:</strong> {{ doc.original_filename }} &bull;
+                <strong>Patient:</strong> {{ doc.patient.full_name if doc.patient else 'Unassigned' }} &bull;
+                <strong>Standard:</strong> HL7 FHIR Release 4 (JSON Document Bundle)
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('fhir_bp.get_fhir_bundle', doc_id=doc.document_id) }}" target="_blank" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-code-slash"></i> View Raw JSON
+            </a>
+            <button onclick="downloadFHIR()" class="btn btn-success btn-sm">
+                <i class="bi bi-download"></i> Download FHIR Bundle (.json)
+            </button>
+        </div>
+    </div>
+
+    <!-- Resource Counters -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-2">
+            <div class="stat-card border-dark">
+                <div class="text-dark small fw-bold">TOTAL RESOURCES</div>
+                <div class="stat-val text-dark mt-1">{{ bundle.total }}</div>
+                <div class="text-muted small">Encapsulated in Bundle</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="stat-card border-primary">
+                <div class="text-primary small fw-bold">PATIENT</div>
+                <div class="stat-val text-primary mt-1">{{ resource_counts.get('Patient', 0) }}</div>
+                <div class="text-muted small">Demographics & PID</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card border-success">
+                <div class="text-success small fw-bold">DIAGNOSTIC REPORT</div>
+                <div class="stat-val text-success mt-1">{{ resource_counts.get('DiagnosticReport', 0) }}</div>
+                <div class="text-muted small">LOINC 11502-2 Panel</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card border-info">
+                <div class="text-info small fw-bold">OBSERVATIONS (LAB TESTS)</div>
+                <div class="stat-val text-info mt-1">{{ resource_counts.get('Observation', 0) }}</div>
+                <div class="text-muted small">LOINC Coded Biomarkers</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="stat-card" style="border-color: #c084fc;">
+                <div class="small fw-bold" style="color: #6b21a8;">MEDICATIONS</div>
+                <div class="stat-val mt-1" style="color: #6b21a8;">{{ resource_counts.get('MedicationRequest', 0) }}</div>
+                <div class="text-muted small">RxNorm Orders</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JSON Viewer -->
+    <div class="card-custom p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0"><i class="bi bi-filetype-json"></i> FHIR R4 Document Bundle Payload</h5>
+            <button onclick="copyToClipboard()" class="btn btn-outline-secondary btn-sm" id="copyBtn">
+                <i class="bi bi-clipboard"></i> Copy JSON
+            </button>
+        </div>
+        <div class="json-viewer" id="jsonContent">{{ formatted_json }}</div>
+    </div>
+</div>
+
+<script>
+function copyToClipboard() {
+    const text = document.getElementById('jsonContent').innerText;
+    navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.innerHTML = '<i class="bi bi-check2"></i> Copied!';
+        setTimeout(() => { btn.innerHTML = '<i class="bi bi-clipboard"></i> Copy JSON'; }, 2000);
+    });
+}
+
+function downloadFHIR() {
+    const text = document.getElementById('jsonContent').innerText;
+    const blob = new Blob([text], { type: 'application/fhir+json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'fhir_bundle_doc_{{ doc.document_id }}.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

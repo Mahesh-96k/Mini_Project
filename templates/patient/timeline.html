@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Longitudinal Medical History Timeline | MediTrust</title>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --info: #2563eb;
+            --info-bg: #eff6ff;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f8fafc;
+            color: var(--text-dark);
+            line-height: 1.5;
+        }
+        .top-nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-dark);
+            text-decoration: none;
+        }
+        .brand-badge {
+            background: var(--primary);
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+        .nav-links { display: flex; gap: 16px; align-items: center; }
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 6px;
+        }
+        .nav-link:hover, .nav-link.active { color: var(--primary); background: var(--primary-light); }
+        .container {
+            max-width: 1100px;
+            margin: 28px auto 60px;
+            padding: 0 24px;
+        }
+        .patient-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .patient-name { font-size: 24px; font-weight: 800; color: var(--text-dark); }
+        .patient-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 12px;
+            margin-top: 14px;
+        }
+        .meta-item { font-size: 13px; }
+        .meta-label { color: var(--text-muted); font-size: 11px; text-transform: uppercase; font-weight: 700; }
+        .meta-val { font-weight: 600; color: var(--text-dark); margin-top: 2px; }
+
+        .patient-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn-action {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.15s;
+        }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text-dark); }
+        .btn-outline:hover { background: #f8fafc; }
+
+        .filter-bar {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .tab-group { display: flex; gap: 8px; flex-wrap: wrap; }
+        .tab-btn {
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            background: #f1f5f9;
+            color: var(--text-muted);
+        }
+        .tab-btn.active { background: var(--primary); color: #fff; }
+
+        /* Timeline styling */
+        .timeline {
+            position: relative;
+            padding-left: 36px;
+        }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 14px;
+            top: 10px;
+            bottom: 10px;
+            width: 3px;
+            background: var(--border);
+        }
+        .timeline-event {
+            position: relative;
+            margin-bottom: 28px;
+        }
+        .timeline-marker {
+            position: absolute;
+            left: -36px;
+            top: 14px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #fff;
+            border: 4px solid var(--primary);
+            box-shadow: 0 0 0 2px #fff;
+        }
+        .timeline-marker.high-risk { border-color: var(--danger); }
+        .timeline-marker.verified { border-color: var(--success); }
+
+        .event-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+            transition: all 0.15s;
+        }
+        .event-card:hover { border-color: #cbd5e1; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.07); }
+        .event-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .event-title { font-size: 17px; font-weight: 700; color: var(--text-dark); }
+        .event-date { font-size: 13px; color: var(--text-muted); }
+        .badges-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 10px;
+            border-radius: 16px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .badge-lab_report { background: var(--info-bg); color: var(--info); }
+        .badge-prescription { background: #fdf4ff; color: #a855f7; }
+        .badge-discharge_summary { background: #fff7ed; color: #ea580c; }
+        .badge-bill { background: #f1f5f9; color: #475569; }
+
+        .badge-verified { background: var(--success-bg); color: var(--success); }
+        .badge-pending { background: var(--warning-bg); color: var(--warning); }
+        .badge-rejected { background: var(--danger-bg); color: var(--danger); }
+
+        .badge-risk-low { background: var(--success-bg); color: var(--success); }
+        .badge-risk-medium { background: var(--warning-bg); color: var(--warning); }
+        .badge-risk-high, .badge-risk-critical { background: var(--danger-bg); color: var(--danger); }
+
+        .highlights-box {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-top: 14px;
+            font-size: 13px;
+        }
+        .test-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 8px;
+        }
+        .test-item {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 12px;
+        }
+        .test-name { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+        .test-val { font-size: 15px; font-weight: 700; color: var(--text-dark); }
+
+        .event-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+            font-size: 13px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .doc-origin { color: var(--text-muted); }
+        .event-links { display: flex; gap: 12px; }
+        .event-link {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .event-link:hover { text-decoration: underline; }
+        .empty-state {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 48px;
+            text-align: center;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="/" class="brand">
+            <div class="brand-badge">M</div>
+            <span>MediTrust Health History</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/patients" class="nav-link">Patient Directory</a>
+            <a href="/patients/{{ patient.patient_id }}/timeline" class="nav-link active">Timeline</a>
+            <a href="/patients/{{ patient.patient_id }}/trends" class="nav-link">Biomarker Trends</a>
+            <a href="/patients/{{ patient.patient_id }}/diagnoses" class="nav-link">Diagnoses</a>
+            <a href="/patients/{{ patient.patient_id }}/prescriptions" class="nav-link">Prescriptions</a>
+            <a href="/compare?patient_id={{ patient.patient_id }}" class="nav-link">Compare</a>
+            <a href="/consent/portal?patient_id={{ patient.patient_id }}" class="nav-link">Sharing &amp; Permissions</a>
+            <a href="/notifications" class="nav-link">Notifications</a>
+            <a href="/auth/logout" class="nav-link">Sign Out</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <!-- Patient Profile Header -->
+        <section class="patient-card">
+            <div>
+                <h1 class="patient-name">{{ patient.full_name }}</h1>
+                <div class="patient-meta-grid">
+                    <div class="meta-item">
+                        <div class="meta-label">Global PID</div>
+                        <div class="meta-val"><code>{{ patient.global_pid }}</code></div>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-label">Gender</div>
+                        <div class="meta-val">{{ patient.gender or 'N/A' }}</div>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-label">Blood Group</div>
+                        <div class="meta-val">{{ patient.blood_group or 'N/A' }}</div>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-label">Date of Birth</div>
+                        <div class="meta-val">{{ patient.date_of_birth.strftime('%d %b %Y') if patient.date_of_birth else 'N/A' }}</div>
+                    </div>
+                    {% if patient.allergies %}
+                    <div class="meta-item">
+                        <div class="meta-label">Allergies</div>
+                        <div class="meta-val" style="color: var(--danger);">{{ patient.allergies }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="patient-actions">
+                <a href="/patients/{{ patient.patient_id }}/trends" class="btn-action btn-primary">📊 Lab History &amp; Trends</a>
+                <a href="/patients/{{ patient.patient_id }}/diagnoses" class="btn-action btn-outline">Diagnosis History</a>
+                <a href="/patients/{{ patient.patient_id }}/prescriptions" class="btn-action btn-outline">Prescription History</a>
+                <a href="/compare?patient_id={{ patient.patient_id }}" class="btn-action btn-outline">Compare Reports</a>
+                <a href="/consent/portal?patient_id={{ patient.patient_id }}" class="btn-action btn-outline">🔐 Manage Sharing &amp; Access</a>
+                <a href="/documents/upload" class="btn-action btn-outline">+ Ingest Medical Report</a>
+            </div>
+        </section>
+
+        {% if consistency is defined %}
+        <div style="margin-bottom:18px; padding:12px 16px; border-radius:10px; font-size:13px; border:1px solid {% if consistency.is_consistent %}#bbf7d0; background:#f0fdf4; color:#166534;{% else %}#fde68a; background:#fffbeb; color:#92400e;{% endif %}">
+            {% if consistency.is_consistent %}
+                ✅ <strong>Patient Information Consistency Verified:</strong> All {{ consistency.checked_documents }} stored report(s) align with registered identity <strong>{{ patient.full_name }}</strong> (<code>{{ patient.global_pid }}</code>).
+            {% else %}
+                ⚠️ <strong>Patient Information Consistency Alert ({{ consistency.discrepancy_count }} issue(s)):</strong>
+                {% for d in consistency.discrepancies %}<span style="margin-left:8px;">• {{ d.message }}</span>{% endfor %}
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Filter Bar -->
+        <section class="filter-bar">
+            <div class="tab-group">
+                <a href="/patients/{{ patient.patient_id }}/timeline?type=all" class="tab-btn {% if event_type == 'all' %}active{% endif %}">All Records</a>
+                <a href="/patients/{{ patient.patient_id }}/timeline?type=lab_report" class="tab-btn {% if event_type == 'lab_report' %}active{% endif %}">Lab Reports</a>
+                <a href="/patients/{{ patient.patient_id }}/timeline?type=prescription" class="tab-btn {% if event_type == 'prescription' %}active{% endif %}">Prescriptions</a>
+                <a href="/patients/{{ patient.patient_id }}/timeline?type=discharge_summary" class="tab-btn {% if event_type == 'discharge_summary' %}active{% endif %}">Discharge Summaries</a>
+                <a href="/patients/{{ patient.patient_id }}/timeline?type=bill" class="tab-btn {% if event_type == 'bill' %}active{% endif %}">Hospital Bills</a>
+            </div>
+            <form method="GET" action="/patients/{{ patient.patient_id }}/timeline" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:12.5px;">
+                <input type="hidden" name="type" value="{{ event_type }}">
+                <label>From:</label>
+                <input type="date" name="date_from" value="{{ date_from_raw }}" style="padding:4px 8px; border:1px solid var(--border); border-radius:6px;">
+                <label>To:</label>
+                <input type="date" name="date_to" value="{{ date_to_raw }}" style="padding:4px 8px; border:1px solid var(--border); border-radius:6px;">
+                <button type="submit" style="padding:5px 10px; border:1px solid var(--border); border-radius:6px; background:#fff; cursor:pointer; font-weight:600;">Filter Dates</button>
+                <span style="color:var(--text-muted); margin-left:6px;">Showing <strong>{{ events | length }}</strong> events</span>
+            </form>
+        </section>
+
+        <!-- Timeline Stream -->
+        <section class="timeline">
+            {% if events %}
+                {% for ev in events %}
+                <div class="timeline-event">
+                    <div class="timeline-marker {% if ev.tamper_risk_level in ['high', 'critical'] %}high-risk{% elif ev.verification_status == 'verified' %}verified{% endif %}"></div>
+                    <div class="event-card">
+                        <div class="event-header">
+                            <div>
+                                <h3 class="event-title">{{ ev.filename }}</h3>
+                                <div class="event-date">
+                                    Report Date: <strong>{{ ev.event_date.strftime('%d %B %Y') }}</strong> &bull;
+                                    Uploaded: {{ ev.upload_timestamp.strftime('%Y-%m-%d %H:%M') }}
+                                </div>
+                            </div>
+                            <div class="badges-row">
+                                <span class="badge badge-{{ ev.document_type }}">{{ ev.document_type.replace('_', ' ') }}</span>
+                                <span class="badge badge-{{ ev.verification_status }}">{{ ev.verification_status }}</span>
+                                <span class="badge badge-risk-{{ ev.tamper_risk_level }}">
+                                    Risk: {{ ev.tamper_risk_level | upper }} ({{ ev.tamper_risk_score | round(1) }})
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Lab Tests Extracted -->
+                        {% if ev.lab_tests %}
+                        <div class="highlights-box">
+                            <div style="font-weight: 700; color: var(--text-dark); margin-bottom: 4px;">Laboratory Findings</div>
+                            <div class="test-grid">
+                                {% for t in ev.lab_tests %}
+                                <div class="test-item">
+                                    <div class="test-name">{{ t.label }}</div>
+                                    <div class="test-val">{{ t.value }} <small style="font-size: 11px; color: var(--text-muted);">{{ t.unit }}</small></div>
+                                    {% if t.range %}
+                                    <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Ref: {{ t.range }}</div>
+                                    {% endif %}
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Diagnoses Extracted -->
+                        {% if ev.diagnoses %}
+                        <div class="highlights-box">
+                            <div style="font-weight: 700; color: var(--text-dark); margin-bottom: 4px;">Clinical Diagnoses</div>
+                            <ul style="padding-left: 20px; font-size: 13px;">
+                                {% for d in ev.diagnoses %}
+                                <li><strong>{{ d.label }}:</strong> {{ d.value }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        {% endif %}
+
+                        <!-- Prescriptions Extracted -->
+                        {% if ev.prescriptions %}
+                        <div class="highlights-box">
+                            <div style="font-weight: 700; color: var(--text-dark); margin-bottom: 4px;">Prescribed Medications</div>
+                            <ul style="padding-left: 20px; font-size: 13px;">
+                                {% for rx in ev.prescriptions %}
+                                <li>{{ rx.value }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        {% endif %}
+
+                        <div class="event-footer">
+                            <div class="doc-origin">
+                                {{ ev.hospital }} &bull; {{ ev.doctor }}
+                            </div>
+                            <div class="event-links">
+                                <a href="/documents/{{ ev.document_id }}/extraction" class="event-link">View Extraction &rarr;</a>
+                                <a href="/documents/{{ ev.document_id }}/tampering" class="event-link">Fraud Forensics &rarr;</a>
+                                <a href="/patients/documents/{{ ev.document_id }}/download" class="event-link" style="color: var(--primary-dark); font-weight: 700;">&DownArrow; Download PDF</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state">
+                    <h3>No medical events recorded yet</h3>
+                    <p style="margin-top: 6px;">Upload a lab report, prescription, or clinical summary to initiate this patient's longitudinal history timeline.</p>
+                </div>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>

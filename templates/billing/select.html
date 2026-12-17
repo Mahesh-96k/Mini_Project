@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical Billing Discrepancy Detection | MediTrust</title>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f8fafc;
+            color: var(--text-dark);
+            line-height: 1.5;
+        }
+        .top-nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-dark);
+            text-decoration: none;
+        }
+        .brand-badge {
+            background: var(--primary);
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+        .nav-links { display: flex; gap: 16px; align-items: center; }
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 14px;
+            padding: 6px 12px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: var(--primary);
+            background: var(--primary-light);
+        }
+        .container {
+            max-width: 1100px;
+            margin: 32px auto;
+            padding: 0 20px;
+        }
+        .hero {
+            background: linear-gradient(135deg, #065e58 0%, #087E75 100%);
+            color: #fff;
+            padding: 28px 32px;
+            border-radius: 14px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 12px rgba(8, 126, 117, 0.15);
+        }
+        .hero h1 { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+        .hero p { opacity: 0.9; font-size: 14px; max-width: 720px; line-height: 1.6; }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .card h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        .form-group {
+            margin-bottom: 18px;
+        }
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 6px;
+        }
+        .form-select {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            background: #fff;
+            color: var(--text-dark);
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 22px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+        .table-responsive {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th, td {
+            padding: 12px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .badge-clean { background: var(--success-bg); color: var(--success); }
+        .badge-minor { background: var(--warning-bg); color: var(--warning); }
+        .badge-flagged { background: var(--danger-bg); color: var(--danger); }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="/" class="brand">
+            <span class="brand-badge">M</span>
+            <span>MediTrust</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/patients" class="nav-link">Patients</a>
+            <a href="/compare" class="nav-link">Compare Reports</a>
+            <a href="/consistency" class="nav-link">Rx Consistency</a>
+            <a href="/billing" class="nav-link active">Billing Audit</a>
+            <a href="/verify/cases" class="nav-link">Cases</a>
+            <a href="/auth/logout" class="nav-link">Sign Out</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="hero">
+            <h1>Medical Billing Discrepancy & Fraud Audit</h1>
+            <p>
+                Comprehensive forensic reconciliation engine for medical invoices and hospital billing.
+                Detects phantom billing (unperformed tests), unprescribed medications, duplicate item charges,
+                unbundled panel fees, and mathematical sum errors.
+            </p>
+        </div>
+
+        {% if patients %}
+        <div class="card">
+            <h2>Filter By Patient</h2>
+            <form method="GET" action="/billing">
+                <div style="display: flex; gap: 12px; align-items: flex-end;">
+                    <div style="flex: 1;">
+                        <label class="form-label">Select Patient Record</label>
+                        <select name="patient_id" class="form-select" onchange="this.form.submit()">
+                            <option value="">-- Choose Patient --</option>
+                            {% for p in patients %}
+                            <option value="{{ p.patient_id }}" {% if patient and patient.patient_id == p.patient_id %}selected{% endif %}>
+                                {{ p.full_name }} ({{ p.global_pid }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="height: 42px;">Load Documents</button>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+
+        {% if patient %}
+        <div class="card">
+            <h2>Select Documents for Billing Audit</h2>
+            <form method="POST" action="/billing/run">
+                <div class="grid-3">
+                    <div class="form-group">
+                        <label class="form-label">1. Medical Bill / Invoice *</label>
+                        <select name="bill_id" class="form-select" required>
+                            <option value="">-- Select Bill --</option>
+                            {% for b in bills %}
+                            <option value="{{ b.document_id }}">
+                                Doc #{{ b.document_id }} - {{ b.original_filename }} ({{ b.upload_timestamp.strftime('%Y-%m-%d') if b.upload_timestamp else 'N/A' }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <small style="color: var(--text-muted); font-size: 11px; margin-top: 4px; display: block;">
+                            Bill document to parse and audit
+                        </small>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">2. Physician Prescription (Optional)</label>
+                        <select name="rx_id" class="form-select">
+                            <option value="">-- None (Skip Rx Cross-Check) --</option>
+                            {% for rx in prescriptions %}
+                            <option value="{{ rx.document_id }}">
+                                Rx #{{ rx.document_id }} - {{ rx.original_filename }} ({{ rx.upload_timestamp.strftime('%Y-%m-%d') if rx.upload_timestamp else 'N/A' }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <small style="color: var(--text-muted); font-size: 11px; margin-top: 4px; display: block;">
+                            Reconciles medications and ordered investigations
+                        </small>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">3. Diagnostic Lab Report (Optional)</label>
+                        <select name="lab_id" class="form-select">
+                            <option value="">-- None (Skip Lab Cross-Check) --</option>
+                            {% for lab in lab_reports %}
+                            <option value="{{ lab.document_id }}">
+                                Lab #{{ lab.document_id }} - {{ lab.original_filename }} ({{ lab.upload_timestamp.strftime('%Y-%m-%d') if lab.upload_timestamp else 'N/A' }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <small style="color: var(--text-muted); font-size: 11px; margin-top: 4px; display: block;">
+                            Verifies that billed diagnostic tests were performed
+                        </small>
+                    </div>
+                </div>
+
+                <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
+                    <button type="submit" class="btn btn-primary">
+                        Run Forensic Billing Audit &rarr;
+                    </button>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+
+        {% if recent_audits %}
+        <div class="card">
+            <h2>Recent Billing Audits</h2>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Audit ID</th>
+                            <th>Bill Doc</th>
+                            <th>Billed Amount</th>
+                            <th>Sum Discrepancy</th>
+                            <th>Duplicate Charges</th>
+                            <th>Phantom Tests</th>
+                            <th>Score</th>
+                            <th>Status</th>
+                            <th>Audited At</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in recent_audits %}
+                        <tr>
+                            <td>#{{ r.audit_id }}</td>
+                            <td>Bill #{{ r.bill_doc_id }}</td>
+                            <td><strong>₹{{ "%.2f"|format(r.total_billed_amount) }}</strong></td>
+                            <td>
+                                {% if r.math_valid %}
+                                <span style="color: var(--success); font-weight: 600;">Valid</span>
+                                {% else %}
+                                <span style="color: var(--danger); font-weight: 600;">₹{{ "%.2f"|format(r.math_discrepancy_amount) }} diff</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if r.duplicate_items_count > 0 %}
+                                <span style="color: var(--danger); font-weight: 600;">{{ r.duplicate_items_count }} items</span>
+                                {% else %}
+                                <span style="color: var(--text-muted);">None</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if r.unperformed_lab_items_count > 0 %}
+                                <span style="color: var(--danger); font-weight: 600;">{{ r.unperformed_lab_items_count }} items</span>
+                                {% else %}
+                                <span style="color: var(--text-muted);">None</span>
+                                {% endif %}
+                            </td>
+                            <td><strong>{{ "%.1f"|format(r.discrepancy_score) }}%</strong></td>
+                            <td>
+                                {% if r.audit_status == 'clean' %}
+                                <span class="badge badge-clean">Clean</span>
+                                {% elif r.audit_status == 'minor_discrepancy' %}
+                                <span class="badge badge-minor">Minor Discrepancy</span>
+                                {% else %}
+                                <span class="badge badge-flagged">Flagged</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ r.audited_at.strftime('%Y-%m-%d %H:%M') if r.audited_at else 'N/A' }}</td>
+                            <td>
+                                <a href="/billing/audit/{{ r.bill_doc_id }}?rx_id={{ r.prescription_doc_id or '' }}&lab_id={{ r.lab_doc_id or '' }}" class="btn btn-primary" style="padding: 4px 10px; font-size: 12px;">
+                                    View Report
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Healthcare Interoperability & Exchange | MediTrust</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 28px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 22px; margin-bottom: 22px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; color: #475569; font-size: 11px; text-transform: uppercase; }
+        .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+        .badge-ok { background: #dcfce7; color: #166534; }
+        .badge-info { background: #dbeafe; color: #1e40af; }
+        .btn { padding: 8px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-weight: 600; text-decoration: none; color: #0f172a; font-size: 13px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <div>
+            <h1 style="margin:0;">Advanced Healthcare Integration Cockpit (Module 16)</h1>
+            <p style="color:#64748b; margin:4px 0 0;">HL7 FHIR R4 &bull; ABHA Authorized Sync &bull; HIS &amp; LIMS Bridges &bull; Longitudinal EHR &amp; Document Exchange</p>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <a href="/registry/dashboard" class="btn">Trusted Registry</a>
+            <a href="/consent/portal" class="btn">Consent Portal</a>
+            <a href="/analytics" class="btn">Analytics</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0;">Connected Healthcare Endpoints (HIS / LIMS / EHR)</h3>
+        <table>
+            <thead>
+                <tr><th>Connector Name</th><th>Type</th><th>Facility</th><th>Registry ID</th><th>Protocol</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                {% for c in connectors %}
+                <tr>
+                    <td><strong>{{ c.connector_name }}</strong><br><small style="color:#64748b;">{{ c.endpoint_url }}</small></td>
+                    <td><span class="badge badge-info">{{ c.system_type }}</span></td>
+                    <td>{{ c.facility_name }}</td>
+                    <td><code>{{ c.registry_identifier or 'N/A' }}</code></td>
+                    <td>{{ c.protocol }}</td>
+                    <td><span class="badge badge-ok">{{ 'Trusted & Active' if c.is_trusted and c.is_active else 'Inactive' }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0;">Recent Interoperability &amp; Medical Document Exchanges ({{ exchanges|length }})</h3>
+        <table>
+            <thead>
+                <tr><th>Exchange #</th><th>System</th><th>Direction</th><th>Patient / Doc</th><th>Protocol</th><th>Payload Checksum</th><th>Status</th><th>Timestamp</th></tr>
+            </thead>
+            <tbody>
+                {% for e in exchanges %}
+                <tr>
+                    <td>#{{ e.exchange_id }}</td>
+                    <td><span class="badge badge-info">{{ e.system_type }}</span></td>
+                    <td>{{ e.direction }}</td>
+                    <td>Patient #{{ e.patient_id or '-' }}{% if e.document_id %} &bull; Doc #{{ e.document_id }}{% endif %}</td>
+                    <td>{{ e.protocol }}</td>
+                    <td><code>{{ (e.payload_sha256 or '')[:14] }}...</code></td>
+                    <td><span class="badge badge-ok">{{ e.status }}</span></td>
+                    <td>{{ e.created_at.strftime('%Y-%m-%d %H:%M:%S') if e.created_at else '' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" style="color:#64748b;">No HIS/LIMS/EHR/Document exchanges recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>

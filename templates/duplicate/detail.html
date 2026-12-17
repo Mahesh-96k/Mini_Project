@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Duplicate Pair Comparison #{{ dup.dup_id }} | MediTrust</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-light: #e6f4f2;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f8fafc;
+            color: var(--text-dark);
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 1240px;
+            margin: 24px auto 60px;
+            padding: 0 24px;
+        }
+        .top-nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-dark);
+            text-decoration: none;
+        }
+        .brand-badge {
+            background: var(--primary);
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-size: 16px;
+            font-weight: 800;
+        }
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            font-size: 14px;
+        }
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .nav-links a:hover {
+            color: var(--primary);
+        }
+
+        /* Evidence Box */
+        .evidence-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+        }
+        .fraud-alert {
+            background: var(--danger-bg);
+            border: 1.5px solid #f87171;
+            border-radius: 10px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            color: #991b1b;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 14px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .badge-exact { background: #fee2e2; color: #991b1b; }
+        .badge-phash { background: #e0e7ff; color: #3730a3; }
+        .badge-text { background: #f3e8ff; color: #6b21a8; }
+        .badge-status { background: #e2e8f0; color: #334155; }
+
+        /* Side-by-side grid */
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+        .doc-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+        }
+        .doc-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 14px;
+        }
+        .meta-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            padding: 6px 0;
+            border-bottom: 1px dashed #f1f5f9;
+        }
+        .meta-label {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        .meta-val {
+            font-weight: 600;
+            color: var(--text-dark);
+            text-align: right;
+            word-break: break-all;
+        }
+
+        /* Reviewer Actions Form */
+        .action-card {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 18px 20px;
+            margin-top: 16px;
+        }
+
+        /* Aligned Table */
+        .table-wrap {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow-x: auto;
+            margin-bottom: 24px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            text-align: left;
+        }
+        th {
+            background: #f8fafc;
+            padding: 12px 16px;
+            color: var(--text-muted);
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+        }
+        td {
+            padding: 10px 16px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+        .match-match {
+            background: #f0fdf4;
+            color: #166534;
+            font-weight: 600;
+        }
+        .match-diff {
+            background: #fffbeb;
+            color: #92400e;
+            font-weight: 600;
+        }
+
+        .raw-text-box {
+            background: #0f172a;
+            color: #e2e8f0;
+            font-family: Consolas, Monaco, "Courier New", monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            padding: 14px;
+            border-radius: 8px;
+            height: 220px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+        .btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-outline { background: white; border: 1px solid var(--border); color: var(--text-dark); }
+        .alert {
+            padding: 12px 18px;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #166534;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="{{ url_for('home') }}" class="brand">
+            <span class="brand-badge">M</span>
+            <span>MediTrust <span style="font-weight: 400; font-size: 15px; color: var(--text-muted);">| Forensics Inspection</span></span>
+        </a>
+        <div class="nav-links">
+            <a href="{{ url_for('duplicate.list_duplicates') }}">&larr; Back to Duplicate Registry</a>
+            <a href="{{ url_for('document.list_documents') }}">All Documents</a>
+            <span style="color: var(--border);">|</span>
+            <span style="font-size: 13px; color: var(--text-muted);">{{ user.username }} ({{ role }})</span>
+            <a href="{{ url_for('auth.logout') }}" style="color: var(--danger);">Logout</a>
+        </div>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="alert">
+                    {% for m in messages %}<p style="margin: 2px 0;">{{ m }}</p>{% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- Executive Evidence Card -->
+        <section class="evidence-card">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+                <div>
+                    <span style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">
+                        Forensic Match Record #{{ dup.dup_id }}
+                    </span>
+                    <h1 style="font-size: 24px; color: var(--text-dark); margin: 4px 0 6px;">
+                        {% if dup.match_type == 'exact_sha256' %}
+                            Exact SHA-256 Cryptographic Hash Collision
+                        {% elif dup.match_type == 'perceptual_image_hash' %}
+                            Perceptual Image Hash (pHash) Layout Identity
+                        {% elif dup.match_type == 'text_cosine_similarity' %}
+                            TF-IDF OCR Text Cosine Similarity Match
+                        {% else %}
+                            {{ dup.match_type }}
+                        {% endif %}
+                    </h1>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-top: 8px;">
+                        <span class="badge {% if dup.match_type == 'exact_sha256' %}badge-exact{% elif dup.match_type == 'perceptual_image_hash' %}badge-phash{% else %}badge-text{% endif %}">
+                            {{ dup.match_type }}
+                        </span>
+                        <span style="font-size: 18px; font-weight: 800; {% if dup.similarity_percentage >= 95 %}color: var(--danger);{% elif dup.similarity_percentage >= 85 %}color: var(--warning);{% else %}color: var(--primary);{% endif %}">
+                            {{ dup.similarity_percentage }}% Match
+                        </span>
+                        <span class="badge badge-status">Status: {{ dup.status }}</span>
+                        <span style="font-size: 12px; color: var(--text-muted);">
+                            Detected on {{ dup.detected_at.strftime('%Y-%m-%d %H:%M:%S') if dup.detected_at else '—' }}
+                        </span>
+                    </div>
+                </div>
+
+                <div style="text-align: right;">
+                    <a href="{{ url_for('duplicate.list_duplicates') }}" class="btn btn-outline">&larr; Back to List</a>
+                </div>
+            </div>
+
+            {% if dup.is_cross_patient_duplicate %}
+                <div class="fraud-alert">
+                    <div style="display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; margin-bottom: 4px;">
+                        <span>🚨</span> CRITICAL FRAUD SUSPICION: CROSS-PATIENT DUPLICATE COLLISION
+                    </div>
+                    <p style="margin: 0; font-size: 13.5px; line-height: 1.5;">
+                        This document is visually or textually identical to a document registered under a <strong>different patient ID</strong>
+                        (Patient #{{ doc1.patient_id }} vs Patient #{{ doc2.patient_id }}). In healthcare and insurance workflows, this strongly indicates
+                        claim recycling, document reuse, or demographic tampering.
+                    </p>
+                </div>
+            {% endif %}
+
+            <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px;">
+                <strong style="font-size: 13px; color: var(--text-dark);">Forensic Evidence Statement:</strong>
+                <p style="margin: 4px 0 0; font-size: 13.5px; color: var(--text-muted); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+                    {{ dup.evidence_text }}
+                </p>
+            </div>
+
+            <!-- Reviewer Decision Panel (Reviewer / Admin only) -->
+            {% if role in ('admin', 'reviewer') %}
+                <form method="POST" action="{{ url_for('duplicate.update_status', dup_id=dup.dup_id) }}" class="action-card">
+                    <div style="font-weight: 700; font-size: 14px; margin-bottom: 10px; color: var(--text-dark);">
+                        Investigator / Reviewer Action
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center;">
+                        <label for="status_select" style="font-size: 13px; font-weight: 600;">Update Case Status:</label>
+                        <select name="status" id="status_select" style="padding: 6px 12px; font-size: 13px; border: 1px solid var(--border); border-radius: 6px; background: white;">
+                            <option value="flagged" {% if dup.status == 'flagged' %}selected{% endif %}>Flagged (Under Active Investigation)</option>
+                            <option value="reviewed" {% if dup.status == 'reviewed' %}selected{% endif %}>Reviewed (Confirmed Suspicious / Handled)</option>
+                            <option value="dismissed" {% if dup.status == 'dismissed' %}selected{% endif %}>Dismissed (False Positive / Authorized Copy)</option>
+                        </select>
+                        <input type="text" name="notes" placeholder="Optional investigator case note..." style="flex: 1; min-width: 200px; padding: 6px 12px; font-size: 13px; border: 1px solid var(--border); border-radius: 6px;">
+                        <button type="submit" class="btn btn-primary">Save Decision</button>
+                    </div>
+                </form>
+            {% endif %}
+        </section>
+
+        <!-- Side-by-Side Metadata Comparison -->
+        <h2 style="font-size: 18px; color: var(--text-dark); margin: 0 0 14px;">Side-by-Side File Provenance</h2>
+        <div class="comparison-grid">
+            <!-- Target Document (Doc 1) -->
+            <div class="doc-card">
+                <div class="doc-header">
+                    <div>
+                        <span style="font-size: 11px; font-weight: 700; color: var(--primary); text-transform: uppercase;">Primary Ingested File</span>
+                        <h3 style="margin: 2px 0 0; font-size: 16px; color: var(--text-dark);">{{ doc1.original_filename }}</h3>
+                    </div>
+                    <div style="display: flex; gap: 6px;">
+                        <a href="{{ url_for('tampering.view_tampering_report', doc_id=doc1.document_id) }}" class="btn btn-outline" style="padding: 4px 8px; font-size: 11px; color: #b91c1c;">🛡️ Tampering</a>
+                        <a href="{{ url_for('document.view_extraction', doc_id=doc1.document_id) }}" class="btn btn-outline" style="padding: 4px 10px; font-size: 12px;">Inspect &rarr;</a>
+                    </div>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">Document ID</span>
+                    <span class="meta-val">#{{ doc1.document_id }}</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">Patient</span>
+                    <span class="meta-val">{{ doc1.patient.full_name or 'Unknown' }} (ID #{{ doc1.patient_id }})</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">Document Type</span>
+                    <span class="meta-val">{{ doc1.document_type }}</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">Uploader</span>
+                    <span class="meta-val">{{ doc1.uploader.username if doc1.uploader else 'Unknown' }}</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">Upload Timestamp</span>
+                    <span class="meta-val">{{ doc1.upload_timestamp.strftime('%Y-%m-%d %H:%M:%S') if doc1.upload_timestamp else '—' }}</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">OCR Method</span>
+                    <span class="meta-val">{{ doc1.ocr_method or 'N/A' }} ({{ (doc1.average_confidence * 100)|round(1) if doc1.average_confidence else 0 }}%)</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">SHA-256 Hash</span>
+                    <span class="meta-val" style="font-family: monospace; font-size: 11px;">{{ doc1.sha256_hash }}</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">Perceptual Hash (pHash)</span>
+                    <span class="meta-val" style="font-family: monospace; font-size: 11px;">{{ doc1.phash or 'Not Computed' }}</span>
+                </div>
+            </div>
+
+            <!-- Matched Document (Doc 2) -->
+            <div class="doc-card">
+                <div class="doc-header">
+                    <div>
+                        <span style="font-size: 11px; font-weight: 700; color: #6366f1; text-transform: uppercase;">Matched Historical File</span>
+                        <h3 style="margin: 2px 0 0; font-size: 16px; color: var(--text-dark);">{{ doc2.original_filename }}</h3>
+                    </div>
+                    <div style="display: flex; gap: 6px;">
+                        <a href="{{ url_for('tampering.view_tampering_report', doc_id=doc2.document_id) }}" class="btn btn-outline" style="padding: 4px 8px; font-size: 11px; color: #b91c1c;">🛡️ Tampering</a>
+                        <a href="{{ url_for('document.view_extraction', doc_id=doc2.document_id) }}" class="btn btn-outline" style="padding: 4px 10px; font-size: 12px;">Inspect &rarr;</a>
+                    </div>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">Document ID</span>
+                    <span class="meta-val">#{{ doc2.document_id }}</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">Patient</span>
+                    <span class="meta-val">{{ doc2.patient.full_name or 'Unknown' }} (ID #{{ doc2.patient_id }})</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">Document Type</span>
+                    <span class="meta-val">{{ doc2.document_type }}</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">Uploader</span>
+                    <span class="meta-val">{{ doc2.uploader.username if doc2.uploader else 'Unknown' }}</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">Upload Timestamp</span>
+                    <span class="meta-val">{{ doc2.upload_timestamp.strftime('%Y-%m-%d %H:%M:%S') if doc2.upload_timestamp else '—' }}</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">OCR Method</span>
+                    <span class="meta-val">{{ doc2.ocr_method or 'N/A' }} ({{ (doc2.average_confidence * 100)|round(1) if doc2.average_confidence else 0 }}%)</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">SHA-256 Hash</span>
+                    <span class="meta-val" style="font-family: monospace; font-size: 11px;">{{ doc2.sha256_hash }}</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-label">Perceptual Hash (pHash)</span>
+                    <span class="meta-val" style="font-family: monospace; font-size: 11px;">{{ doc2.phash or 'Not Computed' }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Aligned Extracted Fields Comparison -->
+        <h2 style="font-size: 18px; color: var(--text-dark); margin: 0 0 14px;">Extracted Clinical Fields Comparison</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 140px;">Category</th>
+                        <th style="width: 220px;">Field Name</th>
+                        <th>Doc #{{ doc1.document_id }} Value</th>
+                        <th>Doc #{{ doc2.document_id }} Value</th>
+                        <th style="width: 120px; text-align: center;">Alignment</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if aligned_fields %}
+                        {% for row in aligned_fields %}
+                            <tr>
+                                <td style="text-transform: capitalize; color: var(--text-muted); font-size: 12px;">{{ row.category }}</td>
+                                <td style="font-weight: 600; color: var(--text-dark);">{{ row.label }}</td>
+                                <td>{{ row.doc1_val }}</td>
+                                <td>{{ row.doc2_val }}</td>
+                                <td style="text-align: center;">
+                                    {% if row.is_identical %}
+                                        <span class="match-match" style="padding: 2px 8px; border-radius: 12px; font-size: 11px;">Identical</span>
+                                    {% else %}
+                                        <span class="match-diff" style="padding: 2px 8px; border-radius: 12px; font-size: 11px;">Divergent</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 24px; color: var(--text-muted);">
+                                No structured extracted fields present on either document.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Raw Text Side-by-Side -->
+        <h2 style="font-size: 18px; color: var(--text-dark); margin: 0 0 14px;">Raw Extracted OCR Text Comparison</h2>
+        <div class="comparison-grid">
+            <div>
+                <div style="font-size: 12px; font-weight: 700; margin-bottom: 6px; color: var(--text-muted);">
+                    Document #{{ doc1.document_id }} ({{ doc1.original_filename }})
+                </div>
+                <div class="raw-text-box">{{ doc1.extracted_text_raw or 'No text extracted.' }}</div>
+            </div>
+            <div>
+                <div style="font-size: 12px; font-weight: 700; margin-bottom: 6px; color: var(--text-muted);">
+                    Document #{{ doc2.document_id }} ({{ doc2.original_filename }})
+                </div>
+                <div class="raw-text-box">{{ doc2.extracted_text_raw or 'No text extracted.' }}</div>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Your Email | MediTrust</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-page">
+    <main class="auth-layout">
+        <section class="auth-brand">
+            <div class="brand">
+                <div class="brand-mark">M</div>
+                <span>MediTrust</span>
+            </div>
+
+            <div class="brand-content">
+                <span class="eyebrow">PATIENT ACCOUNT ACTIVATION</span>
+                <h1>Verify Your Email.<br>Activate Your Health Vault.</h1>
+                <p>
+                    MediTrust safeguards your confidential clinical records. 
+                    Verify your email address using the one-time security code 
+                    sent directly to your inbox to activate your patient account.
+                </p>
+            </div>
+
+            <p class="brand-footer">MediTrust · Medical Report Fraud Detection System</p>
+        </section>
+
+        <section class="auth-panel">
+            <div class="mobile-brand brand">
+                <div class="brand-mark">M</div>
+                <span>MediTrust</span>
+            </div>
+
+            <div class="auth-form-wrap">
+                <span class="eyebrow">STEP 2 OF 2 · EMAIL VERIFICATION</span>
+                <h2>Enter Activation Code</h2>
+                
+                {% if email %}
+                    <p class="muted">
+                        We sent a 6-digit confirmation code to your email:<br>
+                        <strong style="color: #087E75;">{{ email }}</strong>
+                    </p>
+                {% else %}
+                    <p class="muted">
+                        Please check your inbox for your 6-digit activation code.
+                    </p>
+                {% endif %}
+
+                {% with messages = get_flashed_messages() %}
+                    {% if messages %}
+                        <div class="alert" role="alert" style="margin-bottom: 16px;">
+                            {% for message in messages %}
+                                <p>{{ message }}</p>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                <!-- OTP SUBMISSION FORM -->
+                <form method="post" action="{{ url_for('verify_registration_otp') }}" style="margin-bottom: 20px;">
+                    <input type="hidden" name="action" value="verify">
+
+                    <div class="form-group">
+                        <label for="otp_code">6-Digit Confirmation Code</label>
+                        <input
+                            id="otp_code"
+                            name="otp_code"
+                            type="text"
+                            inputmode="numeric"
+                            pattern="[0-9]{6}"
+                            maxlength="6"
+                            placeholder="123456"
+                            required
+                            autofocus
+                            autocomplete="one-time-code"
+                            style="font-size: 24px; letter-spacing: 8px; text-align: center; font-weight: 700; color: #087E75;"
+                        >
+                    </div>
+
+                    <button class="button button-primary button-full" type="submit">
+                        Activate Account <span aria-hidden="true">→</span>
+                    </button>
+                </form>
+
+                <!-- RESEND CODE FORM -->
+                <form method="post" action="{{ url_for('verify_registration_otp') }}" style="text-align: center;">
+                    <input type="hidden" name="action" value="resend">
+                    <span style="font-size: 13px; color: #64748b;">Didn't receive the email? </span>
+                    <button type="submit" style="background: none; border: none; color: #087E75; font-weight: 600; cursor: pointer; text-decoration: underline; font-size: 13px;">
+                        Resend Code
+                    </button>
+                </form>
+
+                <div style="margin-top: 24px; text-align: center;">
+                    <a href="{{ url_for('register') }}" style="font-size: 12px; color: #64748b; text-decoration: none;">
+                        ← Cancel & Register Again
+                    </a>
+                </div>
+
+                <div class="security-note" style="margin-top: 24px;">
+                    <span class="security-icon">🔒</span>
+                    <p>Security codes expire in 5 minutes for your privacy and protection.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

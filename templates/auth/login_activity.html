@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Activity & Access Monitoring | MediTrust</title>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f8fafc;
+            color: var(--text-dark);
+            line-height: 1.5;
+        }
+        .top-nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-dark);
+            text-decoration: none;
+        }
+        .brand-badge {
+            background: var(--primary);
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+        .nav-links { display: flex; gap: 16px; align-items: center; }
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 6px;
+        }
+        .nav-link:hover, .nav-link.active { color: var(--primary); background: var(--primary-light); }
+        .container {
+            max-width: 1240px;
+            margin: 28px auto 60px;
+            padding: 0 24px;
+        }
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .page-title { font-size: 24px; font-weight: 800; }
+        .page-subtitle { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+
+        .filter-bar {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .tab-group { display: flex; gap: 8px; flex-wrap: wrap; }
+        .tab-btn {
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            background: #f1f5f9;
+            color: var(--text-muted);
+        }
+        .tab-btn.active { background: var(--primary); color: #fff; }
+
+        .btn-alert {
+            background: var(--danger-bg);
+            color: var(--danger);
+            border: 1px solid #fecaca;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .table-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th {
+            background: #f8fafc;
+            color: var(--text-muted);
+            text-align: left;
+            padding: 12px 16px;
+            font-weight: 600;
+            font-size: 11px;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+        }
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #fdfefe; }
+
+        .badge-status {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .badge-success { background: var(--success-bg); color: var(--success); }
+        .badge-failed_password { background: var(--danger-bg); color: var(--danger); }
+        .badge-failed_otp { background: var(--warning-bg); color: var(--warning); }
+        .badge-locked_out { background: #450a0a; color: #fecaca; font-weight: 800; }
+        .badge-inactive_account { background: #f1f5f9; color: var(--text-muted); }
+
+        .pagination {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 16px 20px;
+            background: #f8fafc;
+            border-top: 1px solid var(--border);
+        }
+        .page-item {
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            background: #fff;
+            color: var(--text-dark);
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        .page-item.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="/" class="brand">
+            <div class="brand-badge">M</div>
+            <span>MediTrust Security Operations</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/cases" class="nav-link">Case Queue</a>
+            <a href="/audit/logs" class="nav-link">Audit Trail</a>
+            <a href="/auth/login-activity" class="nav-link active">Login Security</a>
+            <a href="/auth/failed-logins" class="nav-link">Failed Logins Monitor</a>
+            <a href="/auth/logout" class="nav-link">Sign Out</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">User Authentication & Login Activity</h1>
+                <p class="page-subtitle">Monitors user sign-ins, IP addresses, 2FA verifications, and failed authentication events</p>
+            </div>
+            <div>
+                <a href="/auth/failed-logins" class="btn-alert">&excl; Monitor Failed & Suspicious Logins</a>
+            </div>
+        </div>
+
+        <section class="filter-bar">
+            <div class="tab-group">
+                <a href="/auth/login-activity?status=all" class="tab-btn {% if status_filter == 'all' %}active{% endif %}">All Events</a>
+                <a href="/auth/login-activity?status=success" class="tab-btn {% if status_filter == 'success' %}active{% endif %}">Successful</a>
+                <a href="/auth/login-activity?status=failed_password" class="tab-btn {% if status_filter == 'failed_password' %}active{% endif %}">Wrong Password</a>
+                <a href="/auth/login-activity?status=failed_otp" class="tab-btn {% if status_filter == 'failed_otp' %}active{% endif %}">Wrong OTP</a>
+                <a href="/auth/login-activity?status=locked_out" class="tab-btn {% if status_filter == 'locked_out' %}active{% endif %}">Locked Out</a>
+            </div>
+            <form method="GET" action="/auth/login-activity">
+                <input type="hidden" name="status" value="{{ status_filter }}">
+                <input type="text" name="q" placeholder="Filter by username..." value="{{ search_query }}" style="padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px;">
+            </form>
+        </section>
+
+        <section class="table-card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Activity ID</th>
+                        <th>Timestamp (UTC)</th>
+                        <th>Username Attempted</th>
+                        <th>Authentication Status</th>
+                        <th>Client IP</th>
+                        <th>User Agent</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if activities %}
+                        {% for act in activities %}
+                        <tr>
+                            <td><strong>#{{ act.activity_id }}</strong></td>
+                            <td style="color: var(--text-muted); font-size: 12px; white-space: nowrap;">
+                                {{ act.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}
+                            </td>
+                            <td>
+                                <strong>{{ act.username_attempted }}</strong>
+                                {% if act.user %}
+                                <div style="font-size: 11px; color: var(--text-muted);">User ID: #{{ act.user_id }} ({{ act.user.role }})</div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge-status badge-{{ act.status }}">{{ act.status.replace('_', ' ') }}</span>
+                            </td>
+                            <td style="font-family: monospace; font-size: 12px;">{{ act.ip_address or '127.0.0.1' }}</td>
+                            <td style="font-size: 11px; color: var(--text-muted); max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                {{ act.user_agent or 'N/A' }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 48px; color: var(--text-muted);">
+                                No login activities found matching criteria.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+
+            {% if pagination and pagination.pages > 1 %}
+            <div class="pagination">
+                {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if page_num %}
+                        {% if page_num == pagination.page %}
+                            <span class="page-item active">{{ page_num }}</span>
+                        {% else %}
+                            <a href="/auth/login-activity?page={{ page_num }}&status={{ status_filter }}&q={{ search_query }}" class="page-item">{{ page_num }}</a>
+                        {% endif %}
+                    {% else %}
+                        <span class="page-item" style="border: none;">...</span>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>

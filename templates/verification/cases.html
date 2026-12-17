@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Human Verification Case Management | MediTrust</title>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --info: #2563eb;
+            --info-bg: #eff6ff;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f8fafc;
+            color: var(--text-dark);
+            line-height: 1.5;
+        }
+        .top-nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-dark);
+            text-decoration: none;
+        }
+        .brand-badge {
+            background: var(--primary);
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+        .nav-links {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 6px;
+            transition: all 0.15s;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: var(--primary);
+            background: var(--primary-light);
+        }
+        .container {
+            max-width: 1240px;
+            margin: 28px auto 60px;
+            padding: 0 24px;
+        }
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .page-title {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--text-dark);
+        }
+        .page-subtitle {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .metric-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .metric-title {
+            font-size: 13px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        .metric-val {
+            font-size: 28px;
+            font-weight: 800;
+            margin-top: 6px;
+            color: var(--text-dark);
+        }
+        .metric-val.pending { color: var(--warning); }
+        .metric-val.verified { color: var(--success); }
+        .metric-val.rejected { color: var(--danger); }
+        .metric-val.high-risk { color: var(--danger); }
+
+        .filter-bar {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .tab-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            color: var(--text-muted);
+            background: #f1f5f9;
+            transition: all 0.15s;
+        }
+        .tab-btn:hover { background: #e2e8f0; color: var(--text-dark); }
+        .tab-btn.active { background: var(--primary); color: #fff; }
+
+        .search-box {
+            display: flex;
+            gap: 8px;
+        }
+        .search-input {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 13px;
+            width: 240px;
+        }
+        .btn-search {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .table-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th {
+            background: #f8fafc;
+            color: var(--text-muted);
+            text-align: left;
+            padding: 14px 18px;
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border);
+        }
+        td {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #fdfefe; }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: capitalize;
+        }
+        .badge-pending { background: var(--warning-bg); color: var(--warning); border: 1px solid #fde68a; }
+        .badge-verified { background: var(--success-bg); color: var(--success); border: 1px solid #bbf7d0; }
+        .badge-rejected { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+
+        .badge-risk-low { background: var(--success-bg); color: var(--success); }
+        .badge-risk-medium { background: var(--warning-bg); color: var(--warning); }
+        .badge-risk-high, .badge-risk-critical { background: var(--danger-bg); color: var(--danger); font-weight: 800; }
+
+        .btn-action {
+            display: inline-block;
+            background: var(--primary);
+            color: #fff;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background 0.15s;
+        }
+        .btn-action:hover { background: var(--primary-dark); }
+
+        .pagination {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 16px 20px;
+            background: #f8fafc;
+            border-top: 1px solid var(--border);
+        }
+        .page-item {
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            background: #fff;
+            color: var(--text-dark);
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        .page-item.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="/" class="brand">
+            <div class="brand-badge">M</div>
+            <span>MediTrust Verification Hub</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/cases" class="nav-link active">Case Queue</a>
+            <a href="/cases/history" class="nav-link">Verification History</a>
+            {% if session.get('role') == 'admin' %}
+            <a href="/audit/logs" class="nav-link">Audit Trail</a>
+            <a href="/auth/login-activity" class="nav-link">Login Security</a>
+            {% endif %}
+            <a href="/notifications" class="nav-link">Notifications</a>
+            <a href="/auth/logout" class="nav-link">Sign Out</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Case Management & Verification Queue</h1>
+                <p class="page-subtitle">Review flagged reports, verify authenticity, and record audit decisions</p>
+            </div>
+            <div>
+                <a href="/cases/history" class="tab-btn">View Decision Archive</a>
+            </div>
+        </div>
+
+        <section class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-title">Pending Review</div>
+                <div class="metric-val pending">{{ metrics.pending }}</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-title">High Risk Pending</div>
+                <div class="metric-val high-risk">{{ metrics.high_risk_pending }}</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-title">Verified Reports</div>
+                <div class="metric-val verified">{{ metrics.verified }}</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-title">Rejected Reports</div>
+                <div class="metric-val rejected">{{ metrics.rejected }}</div>
+            </div>
+        </section>
+
+        <section class="filter-bar">
+            <div class="tab-group">
+                <a href="/cases?status=pending{% if search_query %}&q={{ search_query }}{% endif %}" class="tab-btn {% if status_filter == 'pending' %}active{% endif %}">Pending</a>
+                <a href="/cases?status=all{% if search_query %}&q={{ search_query }}{% endif %}" class="tab-btn {% if status_filter == 'all' %}active{% endif %}">All Cases</a>
+                <a href="/cases?status=verified{% if search_query %}&q={{ search_query }}{% endif %}" class="tab-btn {% if status_filter == 'verified' %}active{% endif %}">Verified</a>
+                <a href="/cases?status=rejected{% if search_query %}&q={{ search_query }}{% endif %}" class="tab-btn {% if status_filter == 'rejected' %}active{% endif %}">Rejected</a>
+            </div>
+            <form method="GET" action="/cases" class="search-box">
+                <input type="hidden" name="status" value="{{ status_filter }}">
+                <input type="text" name="q" class="search-input" placeholder="Search by filename or SHA-256..." value="{{ search_query }}">
+                <button type="submit" class="btn-search">Search</button>
+            </form>
+        </section>
+
+        <section class="table-card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Doc ID</th>
+                        <th>File Name</th>
+                        <th>Type</th>
+                        <th>Upload Date</th>
+                        <th>Tamper Risk</th>
+                        <th>Verification Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if cases %}
+                        {% for doc in cases %}
+                        <tr>
+                            <td><strong>#{{ doc.document_id }}</strong></td>
+                            <td>
+                                <div style="font-weight: 600;">{{ doc.original_filename }}</div>
+                                <div style="font-size: 11px; color: var(--text-muted); font-family: monospace;">{{ doc.sha256_hash[:16] }}...</div>
+                            </td>
+                            <td><span style="text-transform: capitalize;">{{ doc.document_type.replace('_', ' ') }}</span></td>
+                            <td style="color: var(--text-muted); font-size: 13px;">{{ doc.upload_timestamp.strftime('%Y-%m-%d %H:%M') if doc.upload_timestamp else 'N/A' }}</td>
+                            <td>
+                                {% set rlevel = doc.tamper_risk_level or 'low' %}
+                                <span class="badge badge-risk-{{ rlevel }}">
+                                    {{ rlevel | upper }} ({{ doc.tamper_risk_score | default(0.0) | round(1) }})
+                                </span>
+                            </td>
+                            <td>
+                                {% set vstatus = doc.verification_status or 'pending' %}
+                                <span class="badge badge-{{ vstatus }}">{{ vstatus }}</span>
+                            </td>
+                            <td>
+                                <a href="/cases/{{ doc.document_id }}" class="btn-action">Review Case &rarr;</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="7" class="empty-state">
+                                No verification cases match the selected criteria.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+
+            {% if pagination and pagination.pages > 1 %}
+            <div class="pagination">
+                {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if page_num %}
+                        {% if page_num == pagination.page %}
+                            <span class="page-item active">{{ page_num }}</span>
+                        {% else %}
+                            <a href="/cases?page={{ page_num }}&status={{ status_filter }}&q={{ search_query }}" class="page-item">{{ page_num }}</a>
+                        {% endif %}
+                    {% else %}
+                        <span class="page-item" style="border: none;">...</span>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>

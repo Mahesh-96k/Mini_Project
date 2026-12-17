@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prescription History | {{ patient.full_name }} | MediTrust</title>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f8fafc;
+            color: var(--text-dark);
+            line-height: 1.5;
+        }
+        .top-nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-dark);
+            text-decoration: none;
+        }
+        .brand-badge {
+            background: var(--primary);
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+        .nav-links { display: flex; gap: 16px; align-items: center; }
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 6px;
+        }
+        .nav-link:hover, .nav-link.active { color: var(--primary); background: var(--primary-light); }
+        .container {
+            max-width: 1050px;
+            margin: 28px auto 60px;
+            padding: 0 24px;
+        }
+        .breadcrumbs { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+        .breadcrumbs a { color: var(--primary); text-decoration: none; font-weight: 600; }
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .page-title { font-size: 24px; font-weight: 800; }
+        .page-subtitle { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+
+        .rx-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .rx-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+        }
+        .rx-doctor { font-size: 16px; font-weight: 700; color: var(--text-dark); }
+        .rx-facility { font-size: 13px; color: var(--text-muted); }
+        .rx-date { font-size: 13px; font-weight: 600; color: var(--primary); }
+
+        .med-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .med-item {
+            background: #f8fafc;
+            border-left: 3px solid var(--primary);
+            padding: 8px 14px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .rx-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 14px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .empty-state {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 48px;
+            text-align: center;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="/" class="brand">
+            <div class="brand-badge">M</div>
+            <span>MediTrust Health History</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/patients" class="nav-link">Patient Directory</a>
+            <a href="/patients/{{ patient.patient_id }}/timeline" class="nav-link">Timeline</a>
+            <a href="/patients/{{ patient.patient_id }}/trends" class="nav-link">Biomarker Trends</a>
+            <a href="/patients/{{ patient.patient_id }}/prescriptions" class="nav-link active">Prescriptions</a>
+            <a href="/auth/logout" class="nav-link">Sign Out</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div class="breadcrumbs">
+            <a href="/patients/{{ patient.patient_id }}/timeline">&larr; Back to {{ patient.full_name }}'s Timeline</a> &nbsp;/&nbsp; Prescription History
+        </div>
+
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Prescription & Medication History</h1>
+                <p class="page-subtitle">Longitudinal pharmaceutical history and prescriptions on file for {{ patient.full_name }}</p>
+            </div>
+            <div>
+                <a href="/patients/{{ patient.patient_id }}/timeline" class="nav-link" style="border: 1px solid var(--border); background: #fff;">Timeline &rarr;</a>
+            </div>
+        </div>
+
+        {% if prescriptions %}
+            {% for rx in prescriptions %}
+            <div class="rx-card">
+                <div class="rx-header">
+                    <div>
+                        <div class="rx-doctor">{{ rx.doctor }}</div>
+                        <div class="rx-facility">{{ rx.hospital }}</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div class="rx-date">{{ rx.date }}</div>
+                        <span style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--text-muted);">
+                            Status: {{ rx.verification_status }}
+                        </span>
+                    </div>
+                </div>
+
+                <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">
+                    Prescribed Medications:
+                </div>
+                <ul class="med-list">
+                    {% for med in rx.medications %}
+                    <li class="med-item">&bull; {{ med }}</li>
+                    {% endfor %}
+                </ul>
+
+                <div class="rx-footer">
+                    <div>Source File: <strong>{{ rx.filename }}</strong> (Doc #{{ rx.document_id }})</div>
+                    <div>
+                        <a href="/patients/documents/{{ rx.document_id }}/download" style="color: var(--primary); text-decoration: none; font-weight: 600;">Download Original PDF &DownArrow;</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <h3>No prescriptions found</h3>
+                <p style="margin-top: 6px;">No medical prescriptions have been extracted for this patient profile yet.</p>
+            </div>
+        {% endif %}
+    </main>
+</body>
+</html>

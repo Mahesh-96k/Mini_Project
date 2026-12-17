@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical Test Analysis #{{ document.document_id }} | MediTrust</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; }
+        .container { max-width: 1200px; margin: 24px auto 60px; padding: 0 24px; }
+        .top-nav { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 14px 28px; display: flex; justify-content: space-between; align-items: center; }
+        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px; margin-bottom: 20px; }
+        .notice-banner { background: #f0f9ff; border: 1px solid #bae6fd; border-left: 4px solid #0284c7; border-radius: 10px; padding: 12px 16px; color: #0c4a6e; font-size: 13px; margin-bottom: 18px; }
+        .panic-banner { background: #fef2f2; border: 1px solid #fecaca; border-left: 4px solid #dc2626; border-radius: 10px; padding: 12px 16px; color: #991b1b; font-size: 13px; margin-bottom: 18px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+        th { background: #f8fafc; color: #475569; font-weight: 600; }
+        .badge { display: inline-block; padding: 3px 9px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+        .badge-normal { background: #dcfce7; color: #166534; }
+        .badge-warn { background: #fef3c7; color: #92400e; }
+        .badge-crit { background: #fee2e2; color: #991b1b; }
+        .badge-info { background: #e0f2fe; color: #075985; }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="{{ url_for('document.view_extraction', doc_id=document.document_id) }}" style="text-decoration:none; color:#087E75; font-weight:700;">
+            &larr; Back to Report Extraction #{{ document.document_id }}
+        </a>
+        <div style="display:flex; gap:16px; font-size:13px;">
+            <a href="{{ url_for('patient.lab_trends', patient_id=document.patient_id) }}" style="color:#087E75; text-decoration:none; font-weight:600;">Trend Graphs</a>
+            <a href="{{ url_for('patient.patient_timeline', patient_id=document.patient_id) }}" style="color:#475569; text-decoration:none;">Patient History</a>
+            <a href="{{ url_for('comparison.select_comparison', patient_id=document.patient_id) }}" style="color:#475569; text-decoration:none;">Compare Reports</a>
+        </div>
+    </header>
+
+    <main class="container">
+        <h1 style="font-size:24px; margin-bottom:4px;">Clinical Blood Test &amp; Biomarker Analysis</h1>
+        <p style="color:#64748b; font-size:13px; margin-top:0; margin-bottom:16px;">
+            Doc #{{ document.document_id }} · {{ document.original_filename }} · Cohort:
+            <strong>
+                {% if analysis.demographics.demographics_validated %}
+                    {{ analysis.demographics.sex or 'Unspecified Sex' }}{% if analysis.demographics.age_years is not none %}, {{ analysis.demographics.age_years }} yrs{% endif %} ({{ analysis.demographics.cohort.replace('_', ' ')|title }})
+                {% else %}
+                    General Adult Fallback (Age/Sex not validated on profile)
+                {% endif %}
+            </strong>
+        </p>
+
+        <div class="notice-banner">
+            ℹ️ <strong>Clinical &amp; Data-Quality Interpretation Policy:</strong> {{ analysis.non_fraud_disclaimer }}
+        </div>
+
+        {% if analysis.critical_alerts %}
+        <div class="panic-banner">
+            🚨 <strong>Critical Laboratory Result Alert ({{ analysis.critical_alerts|length }} panic parameter(s)):</strong>
+            {% for ca in analysis.critical_alerts %}
+                <div style="margin-top:4px;">• <strong>{{ ca.canonical_name }}</strong>: {{ ca.value_display }} — {{ ca.status }} ({{ ca.explanation }})</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="card">
+            <h2 style="font-size:16px; margin-top:0;">Validated Reference Range &amp; Unit Consistency Evaluation ({{ analysis.analyzed_tests|length }} tests)</h2>
+            {% if analysis.analyzed_tests %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Parameter</th>
+                        <th>Value</th>
+                        <th>Unit Status</th>
+                        <th>Printed Ref Range</th>
+                        <th>Age/Sex Validated Range</th>
+                        <th>Clinical / Quality Flag</th>
+                        <th>Interpretation</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in analysis.analyzed_tests %}
+                    <tr>
+                        <td><strong>{{ t.canonical_name }}</strong></td>
+                        <td><strong>{{ t.value_display }}</strong></td>
+                        <td>
+                            {% if t.unit_consistent %}
+                                <span class="badge badge-normal">Consistent</span>
+                            {% else %}
+                                <span class="badge badge-warn">Mismatch</span>
+                            {% endif %}
+                        </td>
+                        <td style="font-family:monospace; font-size:12px;">{{ t.printed_reference_range }}</td>
+                        <td style="font-size:12px;">{{ t.validated_reference_range }}</td>
+                        <td>
+                            {% if t.flag_category == 'critical_panic_alert' %}
+                                <span class="badge badge-crit">{{ t.status }}</span>
+                            {% elif t.flag_category == 'clinical_alert' %}
+                                <span class="badge badge-warn">{{ t.status }} (Clinical)</span>
+                            {% elif t.flag_category == 'data_quality_flag' %}
+                                <span class="badge badge-info">{{ t.status }}</span>
+                            {% else %}
+                                <span class="badge badge-normal">Normal</span>
+                            {% endif %}
+                        </td>
+                        <td style="font-size:12px; color:#475569;">{{ t.explanation }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p style="color:#64748b; font-size:13px;">No numeric laboratory test results detected on this document.</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h2 style="font-size:16px; margin:0;">Previous vs. Current Report Panel Comparison</h2>
+                {% if analysis.previous_document_id %}
+                    <a href="{{ url_for('comparison.report_diff', base_doc_id=analysis.previous_document_id, target_doc_id=document.document_id) }}" style="font-size:12px; color:#087E75; font-weight:700; text-decoration:none;">
+                        Full Comparison Cockpit (Doc #{{ analysis.previous_document_id }} vs #{{ document.document_id }}) →
+                    </a>
+                {% endif %}
+            </div>
+            {% if analysis.panel_comparison %}
+            <table style="margin-top:12px;">
+                <thead>
+                    <tr>
+                        <th>Biomarker</th>
+                        <th>Previous Report</th>
+                        <th>Current Report</th>
+                        <th>Change (Δ)</th>
+                        <th>Validated Range</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pc in analysis.panel_comparison %}
+                    <tr>
+                        <td><strong>{{ pc.test_name }}</strong></td>
+                        <td>{% if pc.previous_value is not none %}{{ pc.previous_value }} {{ pc.previous_unit }}{% else %}—{% endif %}</td>
+                        <td>{% if pc.current_value is not none %}<strong>{{ pc.current_value }} {{ pc.current_unit }}</strong>{% else %}—{% endif %}</td>
+                        <td>
+                            {% if pc.delta is not none %}
+                                {{ "%+.2f"|format(pc.delta) }} ({% if pc.pct_change is not none %}{{ "%+.1f"|format(pc.pct_change) }}%{% else %}0%{% endif %})
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td style="font-size:12px; color:#64748b;">{{ pc.validated_range }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p style="color:#64748b; font-size:13px; margin-top:10px;">No previous or current core blood panel values available for comparison yet.</p>
+            {% endif %}
+        </div>
+    </main>
+</body>
+</html>

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML Fraud Risk Evaluation #{{ doc.document_id }} | MediTrust</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --border: #e2e8f0;
+        }
+        body {
+            background-color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #0f172a;
+        }
+        .navbar-custom {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+        }
+        .card-custom {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+        }
+        .badge-critical { background-color: #dc2626; color: #fff; }
+        .badge-high { background-color: #ea580c; color: #fff; }
+        .badge-medium { background-color: #f59e0b; color: #fff; }
+        .badge-low { background-color: #10b981; color: #fff; }
+        .driver-card {
+            background: #fff5f5;
+            border-left: 4px solid #ef4444;
+            border-radius: 6px;
+            padding: 12px 16px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-custom">
+    <div class="container-fluid">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="{{ url_for('ml_fraud_bp.dashboard') }}">
+            <span class="badge bg-danger rounded-pill px-3 py-2"><i class="bi bi-shield-lock-fill"></i> MediTrust</span>
+            <span>ML Fraud Risk Cockpit</span>
+        </a>
+        <div class="d-flex align-items-center gap-3">
+            <span class="text-muted small"><i class="bi bi-person-circle"></i> {{ user.full_name }}</span>
+            <a href="{{ url_for('ml_fraud_bp.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left"></i> Back to Queue
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid py-4 px-4">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <h3 class="fw-bold mb-0">ML Fraud Risk Audit #{{ doc.document_id }}</h3>
+                {% if prediction %}
+                    {% if prediction.risk_band == 'CRITICAL' %}
+                        <span class="badge badge-critical px-2 py-1">CRITICAL RISK</span>
+                    {% elif prediction.risk_band == 'HIGH' %}
+                        <span class="badge badge-high px-2 py-1">HIGH RISK</span>
+                    {% elif prediction.risk_band == 'MEDIUM' %}
+                        <span class="badge badge-medium px-2 py-1">MEDIUM RISK</span>
+                    {% else %}
+                        <span class="badge badge-low px-2 py-1">LOW RISK (AUTHENTIC)</span>
+                    {% endif %}
+                {% endif %}
+            </div>
+            <p class="text-muted mb-0">
+                <strong>File:</strong> {{ doc.original_filename }} &bull;
+                <strong>Patient:</strong> {{ doc.patient.full_name if doc.patient else 'Unassigned' }} &bull;
+                <strong>Type:</strong> <span class="badge bg-light text-dark border">{{ doc.document_type }}</span>
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            {% if user.role in ['doctor', 'admin', 'verifier'] %}
+            <form action="{{ url_for('ml_fraud_bp.trigger_evaluate', doc_id=doc.document_id) }}" method="POST">
+                <button type="submit" class="btn btn-outline-danger btn-sm">
+                    <i class="bi bi-arrow-clockwise"></i> Re-Calculate ML Risk
+                </button>
+            </form>
+            {% endif %}
+            <a href="{{ url_for('document.view_extraction', doc_id=doc.document_id) }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-file-earmark-text"></i> Extraction View
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Main Verdict & Probability Column -->
+        <div class="col-lg-6">
+            <div class="card-custom p-4 mb-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-cpu"></i> Machine Learning Verdict & Probability</h5>
+                
+                <div class="p-3 rounded-3 bg-light mb-4 d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-bold uppercase">CLASSIFICATION VERDICT</div>
+                        <h4 class="fw-bold mt-1 mb-0">
+                            {% if prediction %}
+                                {% if prediction.verdict == 'FRAUD_SUSPECTED' %}
+                                    <span class="text-danger"><i class="bi bi-exclamation-octagon-fill"></i> Fraud Suspected</span>
+                                {% elif prediction.verdict == 'REVIEW_REQUIRED' %}
+                                    <span class="text-warning"><i class="bi bi-clock-history"></i> Review Required</span>
+                                {% else %}
+                                    <span class="text-success"><i class="bi bi-shield-check"></i> Authentic / Clean</span>
+                                {% endif %}
+                            {% else %}
+                                Pending
+                            {% endif %}
+                        </h4>
+                    </div>
+                    <div class="text-end">
+                        <div class="text-muted small fw-bold">FRAUD PROBABILITY</div>
+                        <h2 class="fw-bold mt-1 mb-0 {% if prediction and prediction.fraud_probability >= 0.5 %}text-danger{% else %}text-success{% endif %}">
+                            {% if prediction %}
+                                {{ (prediction.fraud_probability * 100)|round(1) }}%
+                            {% else %}
+                                0.0%
+                            {% endif %}
+                        </h2>
+                    </div>
+                </div>
+
+                <!-- Model Information -->
+                <div class="d-flex justify-content-between small text-muted border-bottom pb-2 mb-3">
+                    <span><strong>Active Model:</strong> {{ prediction.model_version if prediction else metadata.model_version }}</span>
+                    <span><strong>Evaluated:</strong> {{ prediction.evaluated_at.strftime('%Y-%m-%d %H:%M') if prediction else 'N/A' }}</span>
+                </div>
+
+                <!-- Top Risk Drivers -->
+                <h6 class="fw-bold text-muted mb-3"><i class="bi bi-lightning-charge"></i> PRIMARY RISK DRIVERS</h6>
+                {% if prediction and prediction.top_risk_drivers %}
+                    {% for d in prediction.top_risk_drivers %}
+                    <div class="driver-card">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold text-danger">{{ d.feature.replace('_', ' ')|title }}</span>
+                            <span class="badge bg-danger">{{ d.impact }} Impact</span>
+                        </div>
+                        <div class="small text-dark">{{ d.message }}</div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="alert alert-success small mb-0">
+                        <i class="bi bi-check-circle"></i> No critical risk drivers triggered. Feature indicators remain within normal operational baselines.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 9-Dimensional Feature Vector Column -->
+        <div class="col-lg-6">
+            <div class="card-custom p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-table"></i> Multi-Modal Feature Vector Signals</h5>
+                <p class="text-muted small mb-3">Tabular feature values extracted across computer vision, OCR, billing, and kinetic modules:</p>
+
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Feature Signal</th>
+                                <th>Observed Value</th>
+                                <th>Weight</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if prediction and prediction.feature_vector %}
+                                {% for fname, fval in prediction.feature_vector.items() %}
+                                <tr>
+                                    <td class="fw-semibold">{{ fname.replace('_', ' ')|title }}</td>
+                                    <td>
+                                        <code>{{ fval }}</code>
+                                    </td>
+                                    <td class="text-muted small">
+                                        {{ (metadata.feature_importances.get(fname, 0.0) * 100)|round(1) }}%
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr><td colspan="3" class="text-muted">No feature vector stored.</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="alert alert-info small mt-3 mb-0">
+                    <i class="bi bi-info-circle"></i> <strong>Ensemble Decision Logic:</strong> Probability is calculated via Random Forest (40 trees), alongside Decision Tree CART rules, Logistic Regression calibration, and Isolation Forest anomaly scoring.
+                </div>
+                {% if multi_model_eval and multi_model_eval.model_predictions %}
+                <div class="mt-3 pt-3 border-top">
+                    <h6 class="fw-bold text-muted mb-2"><i class="bi bi-layers"></i> MULTI-MODEL ENSEMBLE &amp; ANOMALY CONSENSUS</h6>
+                    <div class="row g-2 small">
+                        <div class="col-6">
+                            <div class="p-2 border rounded bg-light">
+                                <div class="text-muted">Random Forest</div>
+                                <strong>{{ (multi_model_eval.model_predictions.random_forest.probability * 100)|round(1) }}%</strong> ({{ multi_model_eval.model_predictions.random_forest.verdict }})
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-2 border rounded bg-light">
+                                <div class="text-muted">Decision Tree (CART)</div>
+                                <strong>{{ (multi_model_eval.model_predictions.decision_tree.probability * 100)|round(1) }}%</strong> ({{ multi_model_eval.model_predictions.decision_tree.verdict }})
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-2 border rounded bg-light">
+                                <div class="text-muted">Logistic Regression</div>
+                                <strong>{{ (multi_model_eval.model_predictions.logistic_regression.probability * 100)|round(1) }}%</strong> ({{ multi_model_eval.model_predictions.logistic_regression.verdict }})
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-2 border rounded bg-light">
+                                <div class="text-muted">Isolation Forest Anomaly</div>
+                                <strong>{{ multi_model_eval.model_predictions.isolation_forest.anomaly_score }}/100</strong>
+                                {% if multi_model_eval.model_predictions.isolation_forest.is_anomaly %}
+                                    <span class="badge bg-danger ms-1">Anomaly</span>
+                                {% else %}
+                                    <span class="badge bg-success ms-1">Normal</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

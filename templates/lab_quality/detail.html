@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ facility.name }} | Laboratory Reliability Dossier</title>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f8fafc;
+            color: var(--text-dark);
+            line-height: 1.5;
+        }
+        .top-nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-dark);
+            text-decoration: none;
+        }
+        .brand-badge {
+            background: var(--primary);
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+        .nav-links { display: flex; gap: 16px; align-items: center; }
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .container { max-width: 950px; margin: 30px auto; padding: 0 20px; }
+        
+        .header-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .score-circle {
+            width: 85px;
+            height: 85px;
+            border-radius: 50%;
+            background: var(--primary-light);
+            border: 3px solid var(--primary);
+            color: var(--primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 22px;
+        }
+        .score-circle span { font-size: 10px; font-weight: 600; text-transform: uppercase; }
+        
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        .card h2 { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+        
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .info-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+        .info-label { color: var(--text-muted); font-weight: 500; }
+        .info-val { font-weight: 600; }
+        
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .badge-success { background: var(--success-bg); color: var(--success); }
+        .badge-danger { background: var(--danger-bg); color: var(--danger); }
+        
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 8px;
+            text-decoration: none;
+            border: 1px solid var(--border);
+            background: #fff;
+            color: var(--text-dark);
+        }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="/" class="brand">
+            <span class="brand-badge">M</span>
+            <span>MediTrust Lab Intelligence</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/labs" class="nav-link">&larr; Back to Laboratories</a>
+            <a href="/analytics" class="nav-link">Analytics</a>
+            <a href="/auth/logout" class="nav-link">Sign Out</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="header-card">
+            <div>
+                <span class="badge badge-success">{{ facility.accreditation_status }}</span>
+                <h1 style="font-size: 22px; font-weight: 800; margin-top: 6px;">{{ facility.name }}</h1>
+                <p style="font-size: 13px; color: var(--text-muted);">
+                    License: <code>{{ facility.license_number }}</code> | Location: {{ facility.city }}, {{ facility.state }}
+                </p>
+            </div>
+            <div class="score-circle">
+                {{ facility.quality_score|round(1) }}%
+                <span>Quality</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Reliability & Performance Metrics</h2>
+            <div class="grid-2">
+                <div>
+                    <div class="info-row">
+                        <span class="info-label">Accreditation Status:</span>
+                        <span class="info-val">{{ facility.accreditation_status }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Trust Designation:</span>
+                        <span class="info-val">
+                            {% if facility.is_trusted %}
+                            <span class="badge badge-success">Trusted Partner</span>
+                            {% else %}
+                            <span class="badge badge-danger">High Surveillance</span>
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Monitored Since:</span>
+                        <span class="info-val">{{ facility.created_at.strftime('%Y-%m-%d') }}</span>
+                    </div>
+                </div>
+                <div>
+                    <div class="info-row">
+                        <span class="info-label">Reports Ingested:</span>
+                        <span class="info-val">{{ metrics.total_reports }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Total Audit Flags:</span>
+                        <span class="info-val" style="color: {% if metrics.total_flags > 0 %}var(--danger){% else %}var(--success){% endif %};">
+                            {{ metrics.total_flags }}
+                        </span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Calibration Integrity:</span>
+                        <span class="info-val">{{ 'Compliant' if metrics.quality_score >= 80 else 'Drift Detected' }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

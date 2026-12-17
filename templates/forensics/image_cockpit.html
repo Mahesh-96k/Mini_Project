@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Image Forensics Cockpit | Document #{{ document.document_id }} | MediTrust</title>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --info: #2563eb;
+            --info-bg: #eff6ff;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f8fafc;
+            color: var(--text-dark);
+            line-height: 1.5;
+        }
+        .top-nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-dark);
+            text-decoration: none;
+        }
+        .brand-badge {
+            background: var(--primary);
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+        .nav-links { display: flex; gap: 16px; align-items: center; }
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 6px;
+        }
+        .nav-link:hover { background: var(--primary-light); color: var(--primary); }
+
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        
+        .header-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .header-title { font-size: 24px; font-weight: 700; }
+        .header-subtitle { color: var(--text-muted); font-size: 14px; margin-top: 4px; }
+
+        .btn-action {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .btn-action:hover { background: var(--primary-dark); }
+        .btn-secondary {
+            background: #fff;
+            color: var(--text-dark);
+            border: 1px solid var(--border);
+            padding: 9px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            text-decoration: none;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .stat-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; font-weight: 600; }
+        .stat-value { font-size: 26px; font-weight: 800; margin-top: 6px; }
+
+        .badge-status {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-block;
+        }
+        .badge-critical { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+        .badge-warning { background: var(--warning-bg); color: var(--warning); border: 1px solid #fed7aa; }
+        .badge-safe { background: var(--success-bg); color: var(--success); border: 1px solid #bbf7d0; }
+
+        .heatmap-section {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        .heatmap-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .heatmap-title { font-size: 18px; font-weight: 700; }
+        .legend { display: flex; gap: 16px; font-size: 13px; }
+        .legend-item { display: flex; align-items: center; gap: 6px; }
+        .legend-color { width: 14px; height: 14px; border-radius: 3px; }
+
+        .heatmap-viewer {
+            background: #0f172a;
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: auto;
+            max-height: 650px;
+        }
+        .heatmap-img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 4px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+
+        .data-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .data-card-header {
+            padding: 16px 20px;
+            background: #f8fafc;
+            border-bottom: 1px solid var(--border);
+            font-weight: 700;
+            font-size: 15px;
+        }
+        .table-responsive { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+        th { background: #f8fafc; padding: 12px 16px; font-weight: 600; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+        td { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+        tr:last-child td { border-bottom: none; }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="/" class="brand">
+            <div class="brand-badge">M</div>
+            <span>MediTrust Forensic Vision Lab</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/documents" class="nav-link">Documents</a>
+            <a href="/risk/{{ document.document_id }}" class="nav-link">Risk Scorecard</a>
+            <a href="/qr/status/{{ document.document_id }}" class="nav-link">QR Digital Seal</a>
+            <a href="/auth/logout" class="nav-link">Logout</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="header-section">
+            <div>
+                <h1 class="header-title">Advanced Image Forensics Cockpit</h1>
+                <p class="header-subtitle">Document #{{ document.document_id }} &bull; {{ document.original_filename }} &bull; Pixel-Level Splicing & Sensor Inconsistency Analysis</p>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <a href="/risk/{{ document.document_id }}" class="btn-secondary">Risk Scorecard</a>
+                <form action="/forensics/image/scan/{{ document.document_id }}" method="POST" style="margin: 0;">
+                    <button type="submit" class="btn-action">Re-Run Forensic Vision Scan</button>
+                </form>
+            </div>
+        </div>
+
+        {% if analysis %}
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Composite Tamper Score</div>
+                <div class="stat-value" style="color: {% if analysis.composite_image_tamper_score >= 50 %}var(--danger){% elif analysis.composite_image_tamper_score >= 20 %}var(--warning){% else %}var(--primary){% endif %};">
+                    {{ analysis.composite_image_tamper_score }}<span style="font-size: 16px;">/100</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Copy-Move Splicing</div>
+                <div class="stat-value" style="color: {% if analysis.copy_move_detected %}var(--danger){% else %}var(--success){% endif %}; font-size: 20px; margin-top: 10px;">
+                    {% if analysis.copy_move_detected %}
+                        DETECTED ({{ analysis.copy_move_matches_count }} pairs)
+                    {% else %}
+                        CLEAN (No Cloning)
+                    {% endif %}
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Noise Inconsistency</div>
+                <div class="stat-value" style="font-size: 20px; margin-top: 10px;">
+                    {{ analysis.noise_inconsistency_score }} <span style="font-size: 14px; color: var(--text-muted);">Variance Index</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Resampling Artifacts</div>
+                <div class="stat-value" style="font-size: 20px; margin-top: 10px; color: {% if analysis.resampling_detected %}var(--warning){% else %}var(--success){% endif %};">
+                    {% if analysis.resampling_detected %}PERIODIC ARTIFACTS{% else %}ABSENT{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="heatmap-section">
+            <div class="heatmap-header">
+                <div class="heatmap-title">Multi-Channel Forensic Localization Heatmap</div>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: rgba(220, 38, 38, 0.7);"></div>
+                        <span>Noise Inconsistency (Inserted Text)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #00ffff;"></div>
+                        <span>Cyan Vectors (Cloned Keypoints)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ff8c00;"></div>
+                        <span>Cloned Cluster Bounds</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="heatmap-viewer">
+                {% if analysis.forensic_heatmap_relative_path %}
+                    <img src="{{ url_for('static', filename=analysis.forensic_heatmap_relative_path) }}" alt="Forensic Heatmap" class="heatmap-img">
+                {% else %}
+                    <div style="color: #94a3b8; padding: 40px; text-align: center;">
+                        Heatmap visual rendering unavailable for this document type.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="data-card">
+            <div class="data-card-header">Detailed Forensics Inspection & Diagnostics</div>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Forensic Channel</th>
+                            <th>Algorithmic Methodology</th>
+                            <th>Metric / Finding</th>
+                            <th>Diagnostic Verdict</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Copy-Move Forgery</strong></td>
+                            <td style="color: var(--text-muted); font-size: 13px;">ORB Feature Extraction & KNN Descriptor Matching</td>
+                            <td>{{ analysis.copy_move_matches_count }} Cloned Point Matches</td>
+                            <td>
+                                {% if analysis.copy_move_detected %}
+                                    <span class="badge-status badge-critical">CLONING CONFIRMED</span>
+                                {% else %}
+                                    <span class="badge-status badge-safe">AUTHENTIC</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Noise Variance</strong></td>
+                            <td style="color: var(--text-muted); font-size: 13px;">High-Pass Median Filter Residual (MFR) Tile Variance</td>
+                            <td>Score: {{ analysis.noise_inconsistency_score }}/100</td>
+                            <td>
+                                {% if analysis.noise_inconsistency_score >= 35.0 %}
+                                    <span class="badge-status badge-critical">UNEVEN SENSOR NOISE</span>
+                                {% elif analysis.noise_inconsistency_score >= 15.0 %}
+                                    <span class="badge-status badge-warning">MINOR DEVIATION</span>
+                                {% else %}
+                                    <span class="badge-status badge-safe">UNIFORM SENSOR PRNU</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Resampling Artifacts</strong></td>
+                            <td style="color: var(--text-muted); font-size: 13px;">Second-Derivative Spectral FFT Peak Ratio</td>
+                            <td>Periodic Peak Ratio Analysis</td>
+                            <td>
+                                {% if analysis.resampling_detected %}
+                                    <span class="badge-status badge-warning">SCALING / WARPING DETECTED</span>
+                                {% else %}
+                                    <span class="badge-status badge-safe">NO INTERPOLATION</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <div style="background: #fff; border: 1px dashed var(--border); border-radius: 12px; padding: 40px; text-align: center;">
+            <p style="color: var(--text-muted);">No forensic analysis has been executed yet. Click "Re-Run Forensic Vision Scan" above to analyze.</p>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>

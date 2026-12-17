@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Document Verification | MediTrust Verifier</title>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f1f5f9;
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .verify-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            max-width: 520px;
+            width: 100%;
+            padding: 32px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+            text-align: center;
+        }
+        .brand-badge {
+            background: var(--primary);
+            color: #fff;
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: inline-grid;
+            place-items: center;
+            font-size: 22px;
+            font-weight: 800;
+            margin-bottom: 16px;
+        }
+        .status-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            margin-bottom: 16px;
+        }
+        .status-authentic {
+            background: var(--success-bg);
+            color: var(--success);
+            border: 2px solid #bbf7d0;
+        }
+        .status-invalid {
+            background: var(--danger-bg);
+            color: var(--danger);
+            border: 2px solid #fecaca;
+        }
+        .status-warning {
+            background: var(--warning-bg);
+            color: var(--warning);
+            border: 2px solid #fed7aa;
+        }
+        .title { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+        .subtitle { font-size: 14px; color: var(--text-muted); margin-bottom: 24px; line-height: 1.5; }
+
+        .details-box {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 18px;
+            text-align: left;
+            margin-bottom: 24px;
+            font-size: 13px;
+        }
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #edf2f7;
+        }
+        .detail-row:last-child { border-bottom: none; }
+        .detail-label { color: var(--text-muted); font-weight: 500; }
+        .detail-val { font-weight: 600; text-align: right; word-break: break-all; }
+
+        .hash-code {
+            font-family: monospace;
+            background: #e2e8f0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .footer-note {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="verify-card">
+        <div class="brand-badge">M</div>
+        
+        {% if is_valid %}
+            <div class="status-icon status-authentic">✓</div>
+            <h1 class="title" style="color: var(--success);">Authentic Medical Document</h1>
+            <p class="subtitle">{{ message }}</p>
+
+            <div class="details-box">
+                <div class="detail-row">
+                    <span class="detail-label">Verification Token</span>
+                    <span class="detail-val"><span class="hash-code">{{ cert.verification_token[:12] }}...</span></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Issuing Authority</span>
+                    <span class="detail-val">{{ cert.issuer_name }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Issue Date</span>
+                    <span class="detail-val">{{ cert.issued_at.strftime('%Y-%m-%d %H:%M UTC') }}</span>
+                </div>
+                {% if patient %}
+                <div class="detail-row">
+                    <span class="detail-label">Patient Identity</span>
+                    <span class="detail-val">{{ patient.full_name or patient.global_pid }}</span>
+                </div>
+                {% endif %}
+                {% if document %}
+                <div class="detail-row">
+                    <span class="detail-label">SHA-256 Digest</span>
+                    <span class="detail-val"><span class="hash-code">{{ document.sha256_hash[:16] }}...</span></span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Document Type</span>
+                    <span class="detail-val" style="text-transform: capitalize;">{{ document.document_type.replace('_', ' ') }}</span>
+                </div>
+                {% endif %}
+                <div class="detail-row">
+                    <span class="detail-label">Digital Seal Status</span>
+                    <span class="detail-val" style="color: var(--success);">Cryptographically Valid</span>
+                </div>
+            </div>
+        {% else %}
+            <div class="status-icon {% if status == 'EXPIRED' %}status-warning{% else %}status-invalid{% endif %}">✕</div>
+            <h1 class="title" style="color: {% if status == 'EXPIRED' %}var(--warning){% else %}var(--danger){% endif %};">
+                {% if status == 'REVOKED' %}Certificate Revoked
+                {% elif status == 'EXPIRED' %}Certificate Expired
+                {% else %}Verification Alert: Unverified{% endif %}
+            </h1>
+            <p class="subtitle">{{ message }}</p>
+
+            {% if cert %}
+            <div class="details-box">
+                <div class="detail-row">
+                    <span class="detail-label">Issuing Authority</span>
+                    <span class="detail-val">{{ cert.issuer_name }}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Status Flag</span>
+                    <span class="detail-val" style="color: var(--danger); font-weight: 700;">{{ status }}</span>
+                </div>
+                {% if cert.revocation_reason %}
+                <div class="detail-row">
+                    <span class="detail-label">Revocation Reason</span>
+                    <span class="detail-val" style="color: var(--danger);">{{ cert.revocation_reason }}</span>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+        {% endif %}
+
+        <div class="footer-note">
+            MediTrust Cryptographic Verification Service &bull; ISO/IEC 27001 & HIPAA Provenance Standards
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnosis History | {{ patient.full_name }} | MediTrust</title>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: var(--text-dark); line-height: 1.5; }
+        .top-nav { background: #fff; border-bottom: 1px solid var(--border); padding: 14px 28px; display: flex; justify-content: space-between; align-items: center; }
+        .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 18px; color: var(--text-dark); text-decoration: none; }
+        .brand-badge { background: var(--primary); color: #fff; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; }
+        .nav-links { display: flex; gap: 16px; align-items: center; }
+        .nav-link { color: var(--text-muted); text-decoration: none; font-size: 14px; font-weight: 500; padding: 6px 12px; border-radius: 6px; }
+        .nav-link:hover, .nav-link.active { color: var(--primary); background: var(--primary-light); }
+        .container { max-width: 1050px; margin: 28px auto 60px; padding: 0 24px; }
+        .dx-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 14px; font-size: 11px; font-weight: 700; text-transform: uppercase; background: #dcfce7; color: #166534; }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="/" class="brand">
+            <div class="brand-badge">M</div>
+            <span>MediTrust Diagnosis Tracking</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/patients" class="nav-link">Patient Directory</a>
+            <a href="/patients/{{ patient.patient_id }}/timeline" class="nav-link">Timeline</a>
+            <a href="/patients/{{ patient.patient_id }}/trends" class="nav-link">Lab History &amp; Trends</a>
+            <a href="/patients/{{ patient.patient_id }}/diagnoses" class="nav-link active">Diagnoses</a>
+            <a href="/patients/{{ patient.patient_id }}/prescriptions" class="nav-link">Prescriptions</a>
+            <a href="/consent/portal?patient_id={{ patient.patient_id }}" class="nav-link">Sharing &amp; Consent</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
+            <div>
+                <h1 style="font-size:24px; font-weight:800;">Diagnosis History — {{ patient.full_name }}</h1>
+                <p style="font-size:13.5px; color:var(--text-muted);">Global PID: <code>{{ patient.global_pid }}</code> · {{ diagnoses|length }} tracked clinical diagnosis record(s)</p>
+            </div>
+            <a href="/patients/{{ patient.patient_id }}/timeline" style="padding:8px 14px; border:1px solid var(--border); border-radius:8px; background:#fff; text-decoration:none; color:var(--text-dark); font-size:13px; font-weight:600;">
+                &larr; Back to Medical Timeline
+            </a>
+        </div>
+
+        {% if diagnoses %}
+            {% for dx in diagnoses %}
+            <div class="dx-card">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; flex-wrap:wrap; gap:10px;">
+                    <div>
+                        <strong style="font-size:16px;">{{ dx.filename }}</strong>
+                        <div style="font-size:12.5px; color:var(--text-muted); margin-top:2px;">
+                            Report Date: <strong>{{ dx.date }}</strong> · Physician: {{ dx.doctor }} · Facility: {{ dx.hospital }}
+                        </div>
+                    </div>
+                    <span class="badge">{{ dx.verification_status }}</span>
+                </div>
+                <div style="background:#f8fafc; border-radius:8px; padding:12px 14px; font-size:13.5px;">
+                    <strong>Recorded Clinical Impression / Conditions:</strong>
+                    <ul style="margin:6px 0 0 18px;">
+                        {% for cond in dx.conditions %}
+                            <li>{{ cond }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div style="margin-top:12px; display:flex; gap:14px; font-size:13px;">
+                    <a href="/documents/{{ dx.document_id }}/extraction" style="color:var(--primary); font-weight:600; text-decoration:none;">Inspect Report &rarr;</a>
+                    <a href="/patients/documents/{{ dx.document_id }}/download" style="color:#475569; font-weight:600; text-decoration:none;">Download Original PDF</a>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="dx-card" style="text-align:center; padding:42px; color:var(--text-muted);">
+                No structured diagnosis impressions or discharge summaries have been extracted for this patient yet.
+            </div>
+        {% endif %}
+    </main>
+</body>
+</html>

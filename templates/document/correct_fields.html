@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manual Field Correction | Document #{{ document.document_id }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .correction-container { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
+        .edit-card { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 28px; box-shadow: 0 4px 14px rgba(0,0,0,0.04); margin-top: 18px; }
+        .edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 768px) { .edit-grid { grid-template-columns: 1fr; } }
+        .field-row { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+        .field-label { font-weight: 600; font-size: 13px; color: #1e293b; margin-bottom: 6px; display: flex; justify-content: space-between; }
+        .field-input { width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; background: white; box-sizing: border-box; }
+        .original-text { font-size: 11px; color: #64748b; margin-top: 4px; }
+        .history-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 14px; }
+        .history-table th { background: #f8fafc; padding: 10px 14px; border-bottom: 1px solid #e2e8f0; color: #475569; font-weight: 600; text-align: left; }
+        .history-table td { padding: 10px 14px; border-bottom: 1px solid #f1f5f9; color: #1e293b; }
+    </style>
+</head>
+<body>
+    <header class="top-nav" style="background: white; border-bottom: 1px solid #e2e8f0; padding: 14px 28px; display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="background: #087E75; color: white; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; font-weight: 800;">M</div>
+            <div>
+                <strong style="font-size: 16px; color: #0f172a;">MediTrust Extraction Correction Desk</strong>
+                <span style="font-size: 12px; color: #64748b; margin-left: 8px;">Doc #{{ document.document_id }} &middot; {{ document.original_filename }}</span>
+            </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 14px;">
+            <a href="{{ url_for('document.view_extraction', doc_id=document.document_id) }}" style="color: #087E75; text-decoration: none; font-size: 13px; font-weight: 600;">← Back to Extraction View</a>
+        </div>
+    </header>
+
+    <main class="correction-container">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div>
+                <span class="eyebrow" style="color: #087E75; font-weight: 700;">DATA INTEGRITY AUDIT</span>
+                <h1 style="font-size: 24px; color: #0f172a; margin: 4px 0 0;">Manual Field Correction & Review</h1>
+                <p style="color: #64748b; margin-top: 4px;">Update incorrectly recognized OCR text. The original extracted value is preserved permanently for forensic audit trails.</p>
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="alert" style="margin-top: 16px;">
+                    {% for m in messages %}<p>{{ m }}</p>{% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="edit-card">
+            <form method="post" action="{{ url_for('document.correct_fields', doc_id=document.document_id) }}">
+                
+                <h3 style="font-size: 16px; color: #0f172a; margin-top: 0; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">
+                    Editable Field Values
+                </h3>
+
+                <div class="edit-grid">
+                    {% for f in fields %}
+                    <div class="field-row">
+                        <div class="field-label">
+                            <span>{{ f.field_label }}</span>
+                            {% if f.unit %}<span style="color: #087E75; font-size: 11px;">({{ f.unit }})</span>{% endif %}
+                        </div>
+                        <input
+                            type="text"
+                            class="field-input"
+                            name="field_{{ f.field_id }}"
+                            value="{{ f.display_value if f.display_value != 'N/A' else '' }}"
+                            placeholder="Enter corrected value"
+                        >
+                        <div class="original-text">
+                            Original OCR: <em>{{ f.extracted_value or 'Not detected' }}</em> &middot; Confidence: {{ (f.confidence * 100)|round(1) }}%
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-group" style="margin-top: 24px;">
+                    <label for="correction_reason" style="font-weight: 600; font-size: 13px;">Reason for Correction / Review Note</label>
+                    <input
+                        id="correction_reason"
+                        name="correction_reason"
+                        type="text"
+                        placeholder="e.g. Corrected blurred numerical digit on fasting blood sugar"
+                        style="width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; margin-top: 6px; box-sizing: border-box;"
+                        required
+                    >
+                </div>
+
+                <div style="margin-top: 24px; display: flex; gap: 14px;">
+                    <button class="button button-primary" type="submit" style="background: #087E75; color: white; padding: 12px 24px; border-radius: 8px; font-weight: 600; border: none; cursor: pointer;">
+                        Save Corrections & Update Audit Log
+                    </button>
+                    <a href="{{ url_for('document.view_extraction', doc_id=document.document_id) }}" class="button" style="text-decoration: none; border: 1px solid #cbd5e1; background: white; padding: 12px 20px; border-radius: 8px; font-size: 14px; color: #475569;">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- CORRECTION AUDIT TRAIL HISTORY -->
+        <div class="edit-card" style="margin-top: 30px;">
+            <h3 style="font-size: 16px; color: #0f172a; margin-top: 0; margin-bottom: 6px;">
+                Audit History & Correction Log
+            </h3>
+            <p style="font-size: 12px; color: #64748b; margin-top: 0;">Historical record of all manual modifications made to this document's fields.</p>
+
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Field Name</th>
+                        <th>Original Value</th>
+                        <th>Corrected Value</th>
+                        <th>Editor</th>
+                        <th>Reason</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for h in corrections %}
+                    <tr>
+                        <td style="font-size: 12px; color: #64748b;">{{ h.changed_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td><strong>{{ h.field.field_label }}</strong></td>
+                        <td style="color: #ef4444; font-family: monospace;">{{ h.old_value or 'None' }}</td>
+                        <td style="color: #059669; font-weight: 600; font-family: monospace;">{{ h.new_value }}</td>
+                        <td>{{ h.user.username }} ({{ h.user.role }})</td>
+                        <td style="font-size: 12px; color: #475569;">{{ h.reason or '—' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" style="text-align: center; color: #94a3b8; padding: 24px;">
+                            No manual corrections have been made to this document yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+</body>
+</html>

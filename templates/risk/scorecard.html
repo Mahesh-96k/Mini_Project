@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unified Explainable Risk Scorecard | MediTrust</title>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --info: #2563eb;
+            --info-bg: #eff6ff;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f8fafc;
+            color: var(--text-dark);
+            line-height: 1.5;
+        }
+        .top-nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-dark);
+            text-decoration: none;
+        }
+        .brand-badge {
+            background: var(--primary);
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+        .nav-links { display: flex; gap: 16px; align-items: center; }
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 14px;
+            padding: 6px 12px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: var(--primary);
+            background: var(--primary-light);
+        }
+        .container {
+            max-width: 1100px;
+            margin: 32px auto;
+            padding: 0 20px;
+        }
+        .header-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .score-banner {
+            border-radius: 14px;
+            padding: 28px 32px;
+            color: #fff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        .score-banner.low {
+            background: linear-gradient(135deg, #15803d 0%, #16a34a 100%);
+        }
+        .score-banner.medium {
+            background: linear-gradient(135deg, #b45309 0%, #d97706 100%);
+        }
+        .score-banner.high {
+            background: linear-gradient(135deg, #c2410c 0%, #ea580c 100%);
+        }
+        .score-banner.critical {
+            background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);
+        }
+        .score-circle {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(4px);
+            border: 3px solid rgba(255,255,255,0.4);
+            border-radius: 50%;
+            width: 95px;
+            height: 95px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 26px;
+            line-height: 1.1;
+        }
+        .score-circle span {
+            font-size: 11px;
+            font-weight: 600;
+            opacity: 0.9;
+        }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .card h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .subscores-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .subscore-box {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+        }
+        .subscore-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .progress-bar-bg {
+            background: #f1f5f9;
+            border-radius: 6px;
+            height: 8px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            border-radius: 6px;
+            transition: width 0.3s;
+        }
+        .progress-green { background: var(--success); }
+        .progress-yellow { background: var(--warning); }
+        .progress-red { background: var(--danger); }
+        .finding-box {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid;
+            font-size: 13px;
+        }
+        .finding-critical {
+            background: var(--danger-bg);
+            border-color: var(--danger);
+            color: #991b1b;
+        }
+        .finding-warning {
+            background: var(--warning-bg);
+            border-color: var(--warning);
+            color: #92400e;
+        }
+        .finding-info {
+            background: var(--info-bg);
+            border-color: var(--info);
+            color: #1e40af;
+        }
+        .clinical-disclaimer-box {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-left: 4px solid var(--success);
+            border-radius: 8px;
+            padding: 14px 18px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: #166534;
+            line-height: 1.5;
+        }
+        .recommendation-item {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+        }
+        .recommendation-item:last-child { border-bottom: none; }
+        .rec-number {
+            background: var(--primary-light);
+            color: var(--primary);
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-weight: 700;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 9px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            text-decoration: none;
+            background: #fff;
+            color: var(--text-dark);
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .badge-low { background: var(--success-bg); color: var(--success); }
+        .badge-medium { background: var(--warning-bg); color: var(--warning); }
+        .badge-high { background: #ffedd5; color: #c2410c; }
+        .badge-critical { background: var(--danger-bg); color: var(--danger); }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="/" class="brand">
+            <span class="brand-badge">M</span>
+            <span>MediTrust</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/patients" class="nav-link">Patients</a>
+            <a href="/compare" class="nav-link">Compare Reports</a>
+            <a href="/consistency" class="nav-link">Rx Consistency</a>
+            <a href="/billing" class="nav-link">Billing Audit</a>
+            <a href="/cases" class="nav-link">Cases</a>
+            <a href="/auth/logout" class="nav-link">Sign Out</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="header-actions">
+            <div>
+                <a href="/document/view/{{ doc.document_id }}" style="color: var(--primary); text-decoration: none; font-size: 13px; font-weight: 600;">
+                    &larr; Back to Document Details
+                </a>
+                <h1 style="font-size: 22px; font-weight: 700; margin-top: 4px;">
+                    Explainable Risk Scorecard: Doc #{{ doc.document_id }}
+                </h1>
+                <p style="font-size: 13px; color: var(--text-muted);">
+                    File: <strong>{{ doc.original_filename }}</strong> | Patient: <strong>{{ risk.patient_name }}</strong> | Evaluated: {{ risk.evaluated_at }}
+                </p>
+            </div>
+            <div style="display: flex; gap: 8px;">
+                <a href="/risk/{{ doc.document_id }}/pdf" class="btn" style="background: #087E75; color: #fff; border-color: #087E75;">
+                    📄 Download PDF Report
+                </a>
+                <form method="POST" action="/risk/recalculate/{{ doc.document_id }}" style="display: inline;">
+                    <button type="submit" class="btn">
+                        ↻ Recompute Score
+                    </button>
+                </form>
+                <a href="/risk/api/{{ doc.document_id }}" target="_blank" class="btn">
+                    JSON API
+                </a>
+                <a href="/cases/{{ doc.document_id }}" class="btn btn-primary">
+                    Verify Case &rarr;
+                </a>
+            </div>
+        </div>
+
+        <!-- Master Risk Score Banner -->
+        <div class="score-banner {{ risk.unified_risk_level }}">
+            <div>
+                <span class="badge" style="background: rgba(255,255,255,0.25); color: #fff; margin-bottom: 8px;">
+                    Overall Risk Level: {{ risk.unified_risk_level|upper }}
+                </span>
+                <h2 style="font-size: 22px; font-weight: 700; margin-top: 4px;">
+                    {% if risk.unified_risk_level == 'low' %}
+                        Low Risk — High Document Authenticity
+                    {% elif risk.unified_risk_level == 'medium' %}
+                        Medium Risk — Secondary Verification Advised
+                    {% elif risk.unified_risk_level == 'high' %}
+                        High Risk — Significant Forensic Inconsistencies
+                    {% else %}
+                        Critical Risk — High-Confidence Fraud Indicators Detected
+                    {% endif %}
+                </h2>
+                <p style="font-size: 13px; opacity: 0.9; margin-top: 4px; max-width: 600px;">
+                    Synthesized from pixel forensics, cryptographic fingerprints, timeline chronology, clinical prescription orders, and itemized billing ledgers.
+                </p>
+            </div>
+            <div class="score-circle">
+                <div>{{ "%.0f"|format(risk.unified_risk_score) }}</div>
+                <span>/ 100</span>
+            </div>
+        </div>
+
+        <!-- Forensic Sub-scores Grid -->
+        <div class="subscores-grid">
+            <div class="subscore-box">
+                <div class="subscore-title">
+                    <span>Tampering (35%)</span>
+                    <strong>{{ "%.0f"|format(risk.subscores.tampering) }}%</strong>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill {% if risk.subscores.tampering < 30 %}progress-green{% elif risk.subscores.tampering < 60 %}progress-yellow{% else %}progress-red{% endif %}" style="width: {{ risk.subscores.tampering }}%;"></div>
+                </div>
+            </div>
+
+            <div class="subscore-box">
+                <div class="subscore-title">
+                    <span>Duplicates (25%)</span>
+                    <strong>{{ "%.0f"|format(risk.subscores.duplicate) }}%</strong>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill {% if risk.subscores.duplicate < 30 %}progress-green{% elif risk.subscores.duplicate < 60 %}progress-yellow{% else %}progress-red{% endif %}" style="width: {{ risk.subscores.duplicate }}%;"></div>
+                </div>
+            </div>
+
+            <div class="subscore-box">
+                <div class="subscore-title">
+                    <span>Timeline (15%)</span>
+                    <strong>{{ "%.0f"|format(risk.subscores.timeline) }}%</strong>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill {% if risk.subscores.timeline < 30 %}progress-green{% elif risk.subscores.timeline < 60 %}progress-yellow{% else %}progress-red{% endif %}" style="width: {{ risk.subscores.timeline }}%;"></div>
+                </div>
+            </div>
+
+            <div class="subscore-box">
+                <div class="subscore-title">
+                    <span>Prescription (15%)</span>
+                    <strong>{{ "%.0f"|format(risk.subscores.consistency) }}%</strong>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill {% if risk.subscores.consistency < 30 %}progress-green{% elif risk.subscores.consistency < 60 %}progress-yellow{% else %}progress-red{% endif %}" style="width: {{ risk.subscores.consistency }}%;"></div>
+                </div>
+            </div>
+
+            <div class="subscore-box">
+                <div class="subscore-title">
+                    <span>Billing (10%)</span>
+                    <strong>{{ "%.0f"|format(risk.subscores.billing) }}%</strong>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill {% if risk.subscores.billing < 30 %}progress-green{% elif risk.subscores.billing < 60 %}progress-yellow{% else %}progress-red{% endif %}" style="width: {{ risk.subscores.billing }}%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Explainable Forensic Indicators -->
+        <div class="card">
+            <h2>Explainable Forensic Fraud Indicators ({{ risk.indicators|length }})</h2>
+            {% if risk.indicators %}
+                {% for ind in risk.indicators %}
+                <div class="finding-box {% if ind.severity == 'critical' %}finding-critical{% elif ind.severity in ('high', 'warning') %}finding-warning{% else %}finding-info{% endif %}">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <strong>[{{ ind.code }}] Dimension: {{ ind.dimension|title }}</strong>
+                        <span class="badge badge-{{ ind.severity }}">{{ ind.severity|upper }} (+{{ ind.weight }} pts)</span>
+                    </div>
+                    <div>{{ ind.description }}</div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div style="padding: 16px; background: var(--success-bg); border-radius: 8px; color: var(--success); font-size: 13px;">
+                    ✓ Zero forensic fraud indicators detected across tampering, duplicate hashes, timeline timestamps, prescription consistency, and billing arithmetic.
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Strict Separation of Clinical Biomarker Findings -->
+        <div class="card">
+            <h2>Clinical Biomarker Observations (Data-Quality Separation)</h2>
+            <div class="clinical-disclaimer-box">
+                <strong>Medical Data-Quality Notice:</strong>
+                {{ risk.clinical_disclaimer }}
+            </div>
+            {% if risk.clinical_findings %}
+                {% for cf in risk.clinical_findings %}
+                <div style="padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; font-size: 13px;">
+                    <strong>{{ cf.test_name }}</strong>: {{ cf.value }}
+                    <span style="color: var(--text-muted); font-size: 12px; margin-left: 8px;">(Ref: {{ cf.reference_range }})</span>
+                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">{{ cf.note }}</div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div style="color: var(--text-muted); font-size: 13px;">
+                    No clinical reference range abnormalities detected in extracted lab tests.
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Actionable Recommendations for Human Reviewers -->
+        <div class="card">
+            <h2>Investigator Action Recommendations</h2>
+            {% for rec in risk.recommendations %}
+            <div class="recommendation-item">
+                <div class="rec-number">{{ loop.index }}</div>
+                <div>{{ rec }}</div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Human Verification Status & Reviewer Comments -->
+        <div class="card" id="humanVerificationCard">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px;">
+                <h2 style="margin-bottom:0;">Human Verification Status &amp; Reviewer Comments</h2>
+                {% set hv = risk.human_verification %}
+                <span class="badge {% if hv.status == 'verified' %}badge-low{% elif hv.status == 'rejected' %}badge-critical{% else %}badge-medium{% endif %}">
+                    {{ hv.status|upper }}
+                </span>
+            </div>
+            <div style="font-size: 13px; margin-bottom: 12px;">
+                <strong>Reviewer:</strong> {{ hv.reviewer_name or 'Pending assignment' }}
+                {% if hv.verified_at %} &bull; <strong>Decided:</strong> {{ hv.verified_at }}{% endif %}
+            </div>
+            {% if hv.reviewer_notes %}
+            <div class="finding-box finding-info">
+                <strong>Reviewer Comments:</strong> {{ hv.reviewer_notes }}
+            </div>
+            {% endif %}
+            {% if hv.rejection_reason %}
+            <div class="finding-box finding-critical">
+                <strong>Rejection Reason:</strong> {{ hv.rejection_reason }}
+            </div>
+            {% endif %}
+            {% if hv.review_cases %}
+            <div style="margin-top: 12px;">
+                <strong style="font-size:12px; color: var(--text-muted); text-transform: uppercase;">Manual Review Audit Trail</strong>
+                {% for rc in hv.review_cases %}
+                <div style="padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; margin-top: 6px; font-size: 13px;">
+                    <strong>{{ rc.decision|upper }}</strong> by {{ rc.reviewer_name }} ({{ rc.created_at }})
+                    {% if rc.notes %} &mdash; {{ rc.notes }}{% endif %}
+                    {% if rc.rejection_reason %} <span style="color: var(--danger);">[Reason: {{ rc.rejection_reason }}]</span>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div style="font-size: 13px; color: var(--text-muted);">
+                Awaiting manual review and approval decision. <a href="/cases/{{ doc.document_id }}" style="color: var(--primary); font-weight: 600;">Open Review Workflow &rarr;</a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Suspicious Field Highlighting -->
+        <div class="card" id="suspiciousFieldsCard">
+            <h2>Suspicious Field Highlighting ({{ risk.suspicious_fields|length }})</h2>
+            {% if risk.suspicious_fields %}
+            <div style="overflow-x:auto;">
+                <table style="width:100%; border-collapse: collapse; font-size: 13px;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid var(--border); text-align:left; color: var(--text-muted); font-size: 11px; text-transform: uppercase;">
+                            <th style="padding: 8px;">Field</th>
+                            <th style="padding: 8px;">Extracted Value</th>
+                            <th style="padding: 8px;">OCR Confidence</th>
+                            <th style="padding: 8px;">Highlight Severity</th>
+                            <th style="padding: 8px;">Flag Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sf in risk.suspicious_fields %}
+                        <tr style="border-bottom: 1px solid var(--border); background: {% if sf.severity == 'critical' %}var(--danger-bg){% elif sf.severity == 'high' %}#fff7ed{% else %}var(--warning-bg){% endif %};">
+                            <td style="padding: 8px; font-weight: 600;">{{ sf.field_label }}</td>
+                            <td style="padding: 8px;"><code>{{ sf.value }}</code></td>
+                            <td style="padding: 8px;">{{ sf.confidence_pct ~ '%' if sf.confidence_pct is not none else 'N/A' }}</td>
+                            <td style="padding: 8px;"><span class="badge badge-{{ sf.severity }}">{{ sf.severity|upper }}</span></td>
+                            <td style="padding: 8px;">{{ sf.reasons|join('; ') }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div style="font-size: 13px; color: var(--success);">
+                ✓ No extracted fields triggered suspicious tampering, OCR, or missing-value highlights.
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Risk History Tracking -->
+        <div class="card" id="riskHistoryCard">
+            <h2>Risk History Tracking ({{ risk.risk_history|length }} snapshots)</h2>
+            <div style="overflow-x:auto;">
+                <table style="width:100%; border-collapse: collapse; font-size: 13px;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid var(--border); text-align:left; color: var(--text-muted); font-size: 11px; text-transform: uppercase;">
+                            <th style="padding: 8px;">Evaluated At</th>
+                            <th style="padding: 8px;">Score</th>
+                            <th style="padding: 8px;">Delta</th>
+                            <th style="padding: 8px;">Risk Level</th>
+                            <th style="padding: 8px;">Indicators</th>
+                            <th style="padding: 8px;">Subscores (T / D / TL / C / B)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for h in risk.risk_history %}
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 8px;">{{ h.evaluated_at }}</td>
+                            <td style="padding: 8px;"><strong>{{ h.risk_score }}</strong> / 100</td>
+                            <td style="padding: 8px;">
+                                {% if h.delta_from_previous is not none %}
+                                    {{ "%+.1f"|format(h.delta_from_previous) }} pts
+                                {% else %}
+                                    Baseline
+                                {% endif %}
+                            </td>
+                            <td style="padding: 8px;"><span class="badge badge-{{ h.risk_level }}">{{ h.risk_level|upper }}</span></td>
+                            <td style="padding: 8px;">{{ h.indicator_count }}</td>
+                            <td style="padding: 8px;">{{ h.subscores.tampering }} / {{ h.subscores.duplicate }} / {{ h.subscores.timeline }} / {{ h.subscores.consistency }} / {{ h.subscores.billing }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Risk Score Comparison -->
+        <div class="card" id="riskComparisonCard">
+            <h2>Risk Score Comparison (Cross-Report Trajectory)</h2>
+            {% set cmp = risk.risk_comparison %}
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
+                {{ cmp.summary }}
+            </p>
+            {% if cmp.has_comparison %}
+            <div style="overflow-x:auto;">
+                <table style="width:100%; border-collapse: collapse; font-size: 13px;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid var(--border); text-align:left; color: var(--text-muted); font-size: 11px; text-transform: uppercase;">
+                            <th style="padding: 8px;">Dimension</th>
+                            <th style="padding: 8px;">Current Doc #{{ cmp.primary.document_id }}</th>
+                            <th style="padding: 8px;">Baseline Doc #{{ cmp.baseline.document_id }}</th>
+                            <th style="padding: 8px;">Delta</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="border-bottom: 1px solid var(--border); font-weight: 700;">
+                            <td style="padding: 8px;">Unified Risk Score</td>
+                            <td style="padding: 8px;">{{ cmp.primary.risk_score }} ({{ cmp.primary.risk_level|upper }})</td>
+                            <td style="padding: 8px;">{{ cmp.baseline.risk_score }} ({{ cmp.baseline.risk_level|upper }})</td>
+                            <td style="padding: 8px;">{{ "%+.1f"|format(cmp.score_delta) }} pts</td>
+                        </tr>
+                        {% for dim, delta in cmp.subscore_deltas.items() %}
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 8px;">{{ dim.replace('_', ' ')|title }}</td>
+                            <td style="padding: 8px;">{{ cmp.primary.subscores[dim] }}</td>
+                            <td style="padding: 8px;">{{ cmp.baseline.subscores[dim] }}</td>
+                            <td style="padding: 8px;">{{ "%+.1f"|format(delta) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

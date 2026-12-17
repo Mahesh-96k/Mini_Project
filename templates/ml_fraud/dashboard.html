@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Machine Learning Fraud Risk Classification | MediTrust</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --border: #e2e8f0;
+        }
+        body {
+            background-color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #0f172a;
+        }
+        .navbar-custom {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+        }
+        .stat-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+            transition: transform 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+        .stat-val {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .badge-critical { background-color: #dc2626; color: #fff; }
+        .badge-high { background-color: #ea580c; color: #fff; }
+        .badge-medium { background-color: #f59e0b; color: #fff; }
+        .badge-low { background-color: #10b981; color: #fff; }
+        .doc-table {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .doc-table th {
+            background: #f1f5f9;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 0.5px;
+            color: #475569;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-custom">
+    <div class="container-fluid">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="/">
+            <span class="badge bg-danger rounded-pill px-3 py-2"><i class="bi bi-shield-lock-fill"></i> MediTrust</span>
+            <span>ML Fraud Risk Classification Cockpit</span>
+        </a>
+        <div class="d-flex align-items-center gap-3">
+            <span class="text-muted small"><i class="bi bi-person-circle"></i> {{ user.full_name }} ({{ user.role.title() }})</span>
+            <a href="/" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Main Dashboard</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid py-4 px-4">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Machine Learning Fraud Risk Classification</h2>
+            <p class="text-muted mb-0">Supervised Random Forest Ensemble synthesizing 9 multi-modal forensic, billing, and clinical kinetic signals.</p>
+        </div>
+    </div>
+
+    <!-- Statistics Overview -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="text-muted small fw-bold">TOTAL ML EVALUATIONS</div>
+                <div class="stat-val mt-1">{{ total_eval }}</div>
+                <div class="text-muted small mt-1">Processed by Ensemble</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="text-muted small fw-bold">HIGH / CRITICAL FRAUD SUSPECTS</div>
+                <div class="stat-val mt-1 text-danger">{{ critical_count }}</div>
+                <div class="text-muted small mt-1">Probability &ge; 50%</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="text-muted small fw-bold">AUTHENTIC / CLEAN REPORTS</div>
+                <div class="stat-val mt-1 text-success">{{ clean_count }}</div>
+                <div class="text-muted small mt-1">Verified low risk</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="text-muted small fw-bold">MEAN FRAUD PROBABILITY</div>
+                <div class="stat-val mt-1 text-info">{{ (mean_prob * 100)|round(1) }}%</div>
+                <div class="text-muted small mt-1">Repository average risk</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Model Metadata & Feature Importance Section -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4 p-4 bg-white">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0"><i class="bi bi-cpu"></i> Active Machine Learning Model Architecture</h5>
+            <span class="badge bg-primary px-3 py-2"><i class="bi bi-check-circle"></i> Version: {{ metadata.model_version }}</span>
+        </div>
+        <p class="text-muted small mb-3">
+            Ensemble model: <strong>{{ metadata.algorithm }}</strong> trained on <strong>{{ metadata.trained_samples_count }}</strong> representative domain multi-modal records across clinical tampering, kinetic anomalies, and billing inflation patterns.
+        </p>
+
+        <h6 class="fw-bold text-muted mb-3"><i class="bi bi-bar-chart"></i> FEATURE IMPORTANCE WEIGHT DISTRIBUTION</h6>
+        <div class="row g-3">
+            {% for fname, imp in metadata.feature_importances.items() %}
+            <div class="col-md-4">
+                <div class="p-2 border rounded bg-light">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="fw-semibold text-truncate" title="{{ fname }}">{{ fname.replace('_', ' ')|title }}</span>
+                        <span class="fw-bold text-primary">{{ (imp * 100)|round(1) }}%</span>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-primary" role="progressbar" style="width: {{ (imp * 100 * 2.5)|round }}%;"></div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Model Performance Benchmark, Precision/Recall, Confusion Matrix & False-Positive Analysis -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3 p-4 bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-speedometer2"></i> Multi-Model Performance Dashboard</h5>
+                    <span class="badge bg-info text-dark">5-Fold CV &amp; Unsupervised Anomaly</span>
+                </div>
+                <div style="height: 240px;" class="mb-3">
+                    <canvas id="mlModelBenchmarkChart"></canvas>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Model / Algorithm</th>
+                                <th>Accuracy</th>
+                                <th>Precision</th>
+                                <th>Recall</th>
+                                <th>F1 Score</th>
+                                <th>FPR</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for key, m in benchmark.models.items() %}
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">{{ m.algorithm }}</div>
+                                    <small class="text-muted">{{ m.evaluation_mode }}</small>
+                                </td>
+                                <td>{{ m.accuracy_pct }}%</td>
+                                <td><span class="badge bg-success">{{ m.precision_pct }}%</span></td>
+                                <td><span class="badge bg-primary">{{ m.recall_pct }}%</span></td>
+                                <td>{{ m.f1_pct }}%</td>
+                                <td><span class="badge bg-warning text-dark">{{ m.false_positive_rate_pct }}%</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Confusion Matrix Visualization & False-Positive Analysis -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-3 p-4 bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-grid-3x3-gap"></i> Confusion Matrix Visualization</h5>
+                    <select id="cmModelSelector" class="form-select form-select-sm w-auto">
+                        <option value="random_forest">Random Forest</option>
+                        <option value="decision_tree">Decision Tree</option>
+                        <option value="logistic_regression">Logistic Regression</option>
+                        <option value="isolation_forest">Isolation Forest</option>
+                    </select>
+                </div>
+                <div style="height: 190px;" class="mb-3">
+                    <canvas id="mlConfusionMatrixChart"></canvas>
+                </div>
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm table-bordered text-center align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Actual \ Predicted</th>
+                                <th>Authentic (0)</th>
+                                <th>Fraud / Anomaly (1)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th class="table-light">Authentic (0)</th>
+                                <td class="bg-success bg-opacity-10 fw-bold text-success">TN: <span id="cmTN">{{ benchmark.models.random_forest.confusion_matrix.tn }}</span></td>
+                                <td class="bg-warning bg-opacity-25 fw-bold text-dark">FP: <span id="cmFP">{{ benchmark.models.random_forest.confusion_matrix.fp }}</span></td>
+                            </tr>
+                            <tr>
+                                <th class="table-light">Fraud (1)</th>
+                                <td class="bg-danger bg-opacity-10 fw-bold text-danger">FN: <span id="cmFN">{{ benchmark.models.random_forest.confusion_matrix.fn }}</span></td>
+                                <td class="bg-primary bg-opacity-10 fw-bold text-primary">TP: <span id="cmTP">{{ benchmark.models.random_forest.confusion_matrix.tp }}</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="alert alert-warning small mb-0">
+                    <strong><i class="bi bi-exclamation-circle"></i> False-Positive Analysis:</strong>
+                    Total cross-model FPs: <strong>{{ benchmark.false_positive_analysis.total_false_positives }}</strong>.
+                    {{ benchmark.false_positive_analysis.calibration_recommendation }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Explainable AI Decision Tree Rules & Model Version Tracking -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-3 p-4 bg-white h-100">
+                <h5 class="fw-bold mb-2"><i class="bi bi-diagram-3"></i> Decision Tree Rules &amp; Logistic Weights</h5>
+                <p class="text-muted small mb-2">CART depth {{ explain_rules.decision_tree_depth }} ({{ explain_rules.decision_tree_leaves }} leaves) and calibrated Logistic Regression log-odds weights:</p>
+                <pre class="bg-light border rounded p-2 small mb-3" style="max-height: 170px; overflow-y: auto;">{{ explain_rules.decision_tree_rules }}</pre>
+                <div class="d-flex flex-wrap gap-1">
+                    {% for fname, coef in explain_rules.logistic_coefficients.items() %}
+                    <span class="badge bg-light text-dark border">{{ fname }}: {{ coef }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3 p-4 bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-tags"></i> Model Version Tracking Registry</h5>
+                    <span class="badge bg-secondary">{{ versions|length }} tracked models</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Version Tag</th>
+                                <th>Algorithm</th>
+                                <th>Status</th>
+                                <th>Samples</th>
+                                <th>Precision / Recall</th>
+                                <th>F1</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for v in versions %}
+                            <tr>
+                                <td><code>{{ v.model_version }}</code></td>
+                                <td>{{ v.algorithm_name }}</td>
+                                <td>
+                                    {% if v.is_active %}
+                                        <span class="badge bg-success">ACTIVE</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">ARCHIVED</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ v.trained_samples_count }}</td>
+                                <td>{{ v.precision_pct }}% / {{ v.recall_pct }}%</td>
+                                <td><strong>{{ v.f1_pct }}%</strong></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Documents Queue Table -->
+    <div class="doc-table shadow-sm">
+        <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0"><i class="bi bi-folder2-open"></i> Document ML Fraud Scoring Queue</h5>
+            <span class="badge bg-secondary">{{ documents|length }} records</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-3">Doc #</th>
+                        <th>Document Name</th>
+                        <th>Patient</th>
+                        <th>Type</th>
+                        <th>ML Fraud Probability</th>
+                        <th>Risk Band</th>
+                        <th>Verdict</th>
+                        <th class="text-end pe-3">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for doc in documents %}
+                    <tr>
+                        <td class="ps-3 fw-bold">#{{ doc.document_id }}</td>
+                        <td>
+                            <div class="fw-bold">{{ doc.original_filename }}</div>
+                            <small class="text-muted">{{ (doc.file_size_bytes / 1024)|round(1) }} KB &bull; {{ doc.mime_type }}</small>
+                        </td>
+                        <td>
+                            {% if doc.patient %}
+                                <div class="fw-semibold">{{ doc.patient.full_name }}</div>
+                                <small class="text-muted">{{ doc.patient.global_pid }}</small>
+                            {% else %}
+                                <span class="text-muted">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td><span class="badge bg-light text-dark border">{{ doc.document_type }}</span></td>
+                        <td>
+                            {% if doc.ml_fraud_prediction %}
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress flex-grow-1" style="height: 6px; width: 60px;">
+                                        <div class="progress-bar {% if doc.ml_fraud_prediction.fraud_probability >= 0.75 %}bg-danger{% elif doc.ml_fraud_prediction.fraud_probability >= 0.50 %}bg-warning{% elif doc.ml_fraud_prediction.fraud_probability >= 0.25 %}bg-info{% else %}bg-success{% endif %}" role="progressbar" style="width: {{ (doc.ml_fraud_prediction.fraud_probability * 100)|round }}%;"></div>
+                                    </div>
+                                    <small class="fw-bold">{{ (doc.ml_fraud_prediction.fraud_probability * 100)|round(1) }}%</small>
+                                </div>
+                            {% else %}
+                                <span class="text-muted small">Not run</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if doc.ml_fraud_prediction %}
+                                {% if doc.ml_fraud_prediction.risk_band == 'CRITICAL' %}
+                                    <span class="badge badge-critical px-2 py-1">CRITICAL</span>
+                                {% elif doc.ml_fraud_prediction.risk_band == 'HIGH' %}
+                                    <span class="badge badge-high px-2 py-1">HIGH</span>
+                                {% elif doc.ml_fraud_prediction.risk_band == 'MEDIUM' %}
+                                    <span class="badge badge-medium px-2 py-1">MEDIUM</span>
+                                {% else %}
+                                    <span class="badge badge-low px-2 py-1">LOW</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="badge bg-secondary">PENDING</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if doc.ml_fraud_prediction %}
+                                {% if doc.ml_fraud_prediction.verdict == 'FRAUD_SUSPECTED' %}
+                                    <span class="badge bg-danger"><i class="bi bi-exclamation-triangle"></i> Fraud Suspected</span>
+                                {% elif doc.ml_fraud_prediction.verdict == 'REVIEW_REQUIRED' %}
+                                    <span class="badge bg-warning text-dark"><i class="bi bi-clock-history"></i> Review Required</span>
+                                {% else %}
+                                    <span class="badge bg-success"><i class="bi bi-shield-check"></i> Clean</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted small">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-3">
+                            <a href="{{ url_for('ml_fraud_bp.inspect_document', doc_id=doc.document_id) }}" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-radar"></i> Inspect ML Risk
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">
+                            No medical documents uploaded yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const benchmarkModels = {{ benchmark.models | tojson }};
+    const modelKeys = ['random_forest', 'decision_tree', 'logistic_regression', 'isolation_forest'];
+    const modelLabels = modelKeys.map(k => benchmarkModels[k].algorithm);
+
+    const benchCtx = document.getElementById('mlModelBenchmarkChart');
+    if (benchCtx) {
+        new Chart(benchCtx, {
+            type: 'bar',
+            data: {
+                labels: modelLabels,
+                datasets: [
+                    { label: 'Accuracy (%)', data: modelKeys.map(k => benchmarkModels[k].accuracy_pct), backgroundColor: '#087E75', borderRadius: 4 },
+                    { label: 'Precision (%)', data: modelKeys.map(k => benchmarkModels[k].precision_pct), backgroundColor: '#16a34a', borderRadius: 4 },
+                    { label: 'Recall (%)', data: modelKeys.map(k => benchmarkModels[k].recall_pct), backgroundColor: '#2563eb', borderRadius: 4 },
+                    { label: 'False Positive Rate (%)', data: modelKeys.map(k => benchmarkModels[k].false_positive_rate_pct), backgroundColor: '#f59e0b', borderRadius: 4 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                scales: { y: { beginAtZero: true, max: 100 } }
+            }
+        });
+    }
+
+    let cmChart = null;
+    function renderConfusionChart(modelKey) {
+        const cm = (benchmarkModels[modelKey] && benchmarkModels[modelKey].confusion_matrix) || { tn: 0, fp: 0, fn: 0, tp: 0 };
+        document.getElementById('cmTN').textContent = cm.tn;
+        document.getElementById('cmFP').textContent = cm.fp;
+        document.getElementById('cmFN').textContent = cm.fn;
+        document.getElementById('cmTP').textContent = cm.tp;
+        const ctx = document.getElementById('mlConfusionMatrixChart');
+        if (!ctx) return;
+        if (cmChart) cmChart.destroy();
+        cmChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['True Negative (TN)', 'False Positive (FP)', 'False Negative (FN)', 'True Positive (TP)'],
+                datasets: [{
+                    label: benchmarkModels[modelKey].algorithm,
+                    data: [cm.tn, cm.fp, cm.fn, cm.tp],
+                    backgroundColor: ['#16a34a', '#f59e0b', '#dc2626', '#2563eb'],
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+    }
+
+    const cmSel = document.getElementById('cmModelSelector');
+    if (cmSel) {
+        cmSel.addEventListener('change', () => renderConfusionChart(cmSel.value));
+        renderConfusionChart(cmSel.value);
+    }
+</script>
+</body>
+</html>

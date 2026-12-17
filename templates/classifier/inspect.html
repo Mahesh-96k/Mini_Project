@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inspect Document Classification #{{ doc.document_id }} | MediTrust</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --border: #e2e8f0;
+        }
+        body {
+            background-color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #0f172a;
+        }
+        .navbar-custom {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+        }
+        .card-custom {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+        }
+        .badge-lab { background-color: #087E75; color: #fff; }
+        .badge-rx { background-color: #0284c7; color: #fff; }
+        .badge-bill { background-color: #16a34a; color: #fff; }
+        .badge-discharge { background-color: #d97706; color: #fff; }
+        .badge-radiology { background-color: #7c3aed; color: #fff; }
+        .feature-tag {
+            background: #f1f5f9;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 3px 8px;
+            font-size: 12px;
+            display: inline-block;
+            margin: 2px;
+        }
+        .text-preview {
+            max-height: 280px;
+            overflow-y: auto;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-custom">
+    <div class="container-fluid">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="{{ url_for('classifier_bp.dashboard') }}">
+            <span class="badge bg-success rounded-pill px-3 py-2"><i class="bi bi-file-earmark-medical"></i> MediTrust</span>
+            <span>Document Classifier Cockpit</span>
+        </a>
+        <div class="d-flex align-items-center gap-3">
+            <span class="text-muted small"><i class="bi bi-person-circle"></i> {{ user.full_name }}</span>
+            <a href="{{ url_for('classifier_bp.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left"></i> Back to Queue
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid py-4 px-4">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <h3 class="fw-bold mb-0">Document Classification Inspector #{{ doc.document_id }}</h3>
+                {% if record and record.is_overridden %}
+                    <span class="badge bg-warning text-dark"><i class="bi bi-pencil"></i> Clinician Overridden</span>
+                {% elif record and record.is_confirmed %}
+                    <span class="badge bg-success"><i class="bi bi-check-circle"></i> Confirmed Authentic</span>
+                {% else %}
+                    <span class="badge bg-info"><i class="bi bi-robot"></i> AI Predicted</span>
+                {% endif %}
+            </div>
+            <p class="text-muted mb-0">
+                <strong>File:</strong> {{ doc.original_filename }} &bull;
+                <strong>Patient:</strong> {{ doc.patient.full_name if doc.patient else 'Unassigned' }} &bull;
+                <strong>Uploaded:</strong> {{ doc.upload_timestamp.strftime('%Y-%m-%d %H:%M') }}
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <form action="{{ url_for('classifier_bp.trigger_classify', doc_id=doc.document_id) }}" method="POST">
+                <button type="submit" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-arrow-clockwise"></i> Re-Run Classification
+                </button>
+            </form>
+            <a href="{{ url_for('document.view_extraction', doc_id=doc.document_id) }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-file-earmark-text"></i> View Extraction Details
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Classification Verdict Column -->
+        <div class="col-lg-6">
+            <div class="card-custom p-4 mb-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-cpu"></i> Automated Classification Verdict</h5>
+                
+                <div class="p-3 rounded-3 bg-light mb-4 d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small fw-bold uppercase">PRIMARY PREDICTED CLASS</div>
+                        <h4 class="fw-bold mt-1 mb-0 text-capitalize">
+                            {% if record %}
+                                {{ record.predicted_type.replace('_', ' ') }}
+                            {% else %}
+                                {{ doc.document_type.replace('_', ' ') }}
+                            {% endif %}
+                        </h4>
+                    </div>
+                    <div class="text-end">
+                        <div class="text-muted small fw-bold">MODEL CONFIDENCE</div>
+                        <h3 class="fw-bold text-success mt-1 mb-0">
+                            {% if record %}
+                                {{ (record.confidence_score * 100)|round(1) }}%
+                            {% else %}
+                                50.0%
+                            {% endif %}
+                        </h3>
+                    </div>
+                </div>
+
+                {% if record and record.second_predicted_type %}
+                <div class="mb-4">
+                    <div class="text-muted small fw-bold mb-1">SECONDARY RUNNER-UP CLASS</div>
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded border bg-white">
+                        <span class="text-capitalize fw-semibold">{{ record.second_predicted_type.replace('_', ' ') }}</span>
+                        <span class="badge bg-secondary">{{ (record.second_confidence * 100)|round(1) }}%</span>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Class Probability Breakdown -->
+                <h6 class="fw-bold text-muted mb-3"><i class="bi bi-bar-chart-line"></i> CLASS PROBABILITY DISTRIBUTION</h6>
+                {% if record and record.scores_distribution %}
+                    {% for cls, score in record.scores_distribution.items() %}
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="text-capitalize fw-semibold">{{ cls.replace('_', ' ') }}</span>
+                            <span class="fw-bold">{{ (score * 100)|round(1) }}%</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar {% if loop.first %}bg-success{% else %}bg-primary{% endif %}" role="progressbar" style="width: {{ (score * 100)|round }}%;"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted small">No probability distribution available.</p>
+                {% endif %}
+
+                <!-- Matched Domain Features -->
+                <h6 class="fw-bold text-muted mt-4 mb-2"><i class="bi bi-tags"></i> MATCHED LEXICAL EVIDENCE TOKENS</h6>
+                <div class="mb-2">
+                    {% if record and record.features_matched %}
+                        {% for feat in record.features_matched %}
+                            <span class="feature-tag"><i class="bi bi-check2"></i> {{ feat }}</span>
+                        {% endfor %}
+                    {% else %}
+                        <span class="text-muted small">No specific domain keywords isolated.</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Reviewer Confirmation / Override Card -->
+            {% if user.role in ['doctor', 'admin', 'verifier'] %}
+            <div class="card-custom p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-person-check"></i> Clinician / Reviewer Confirmation</h5>
+                <form action="{{ url_for('classifier_bp.override_classification', doc_id=doc.document_id) }}" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Select Document Type to Confirm / Override</label>
+                        <select name="confirmed_type" class="form-select" required>
+                            {% for t in all_types %}
+                                <option value="{{ t }}" {% if (record and record.confirmed_type == t) or (doc.document_type == t) %}selected{% endif %}>
+                                    {{ t.replace('_', ' ')|title }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">Confirming will lock this document type and record an immutable entry in the audit trail.</div>
+                    </div>
+                    <button type="submit" class="btn btn-success btn-sm w-100">
+                        <i class="bi bi-check2-circle"></i> Save Confirmed Classification
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Document Content Preview Column -->
+        <div class="col-lg-6">
+            <div class="card-custom p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-file-text"></i> Document Extracted Text Preview</h5>
+                <p class="text-muted small mb-2">Raw OCR/digital text ingested by the classification pipeline:</p>
+                <div class="text-preview">
+                    {% if doc.extracted_text_raw %}
+{{ doc.extracted_text_raw }}
+                    {% else %}
+[No raw text extracted. This document may be an unparsed image or empty file.]
+                    {% endif %}
+                </div>
+
+                <div class="mt-4 pt-3 border-top">
+                    <h6 class="fw-bold text-muted mb-2">METADATA AUDIT ATTRIBUTES</h6>
+                    <ul class="list-unstyled small text-muted">
+                        <li><strong>SHA-256 Digest:</strong> <code>{{ doc.sha256_hash[:24] }}...</code></li>
+                        <li><strong>MIME Type:</strong> {{ doc.mime_type }}</li>
+                        <li><strong>OCR Engine:</strong> {{ doc.ocr_method or 'Tesseract/PyMuPDF Hybrid' }}</li>
+                        <li><strong>Verification Status:</strong> {{ doc.verification_status|title }}</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

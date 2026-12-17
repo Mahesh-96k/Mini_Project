@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABHA Health ID Integration | MediTrust</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --abdm-orange: #ff9933;
+            --abdm-green: #138808;
+            --border: #e2e8f0;
+        }
+        body {
+            background-color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #0f172a;
+        }
+        .navbar-custom {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+        }
+        .card-custom {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+        }
+        /* National ABHA Card Style */
+        .abha-card {
+            background: linear-gradient(135deg, #0d3b66 0%, #001e3d 100%);
+            border-radius: 16px;
+            color: #ffffff;
+            padding: 24px;
+            position: relative;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25);
+            max-width: 480px;
+            margin: 0 auto;
+            border: 2px solid #f59e0b;
+        }
+        .abha-tricolor {
+            height: 4px;
+            width: 100%;
+            background: linear-gradient(to right, #ff9933 33%, #ffffff 33%, #ffffff 66%, #138808 66%);
+            border-radius: 2px;
+            margin-bottom: 16px;
+        }
+        .abha-chip {
+            width: 45px;
+            height: 35px;
+            background: linear-gradient(135deg, #fcd34d 0%, #b45309 100%);
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+        .abha-number {
+            font-size: 22px;
+            letter-spacing: 2px;
+            font-family: monospace;
+            font-weight: 700;
+            color: #fef08a;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-custom">
+    <div class="container-fluid">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="/">
+            <span class="badge bg-warning text-dark rounded-pill px-3 py-2"><i class="bi bi-person-vcard-fill"></i> ABDM</span>
+            <span>Ayushman Bharat Health ID (ABHA) Sandbox</span>
+        </a>
+        <div class="d-flex align-items-center gap-3">
+            <span class="text-muted small"><i class="bi bi-person-circle"></i> {{ user.full_name }}</span>
+            <a href="/" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Dashboard</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4">
+    <div id="flashAlert"></div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">ABHA Health Account Verification</h3>
+            <p class="text-muted mb-0">National Health Authority (NHA) & Ayushman Bharat Digital Mission sandbox cross-verification.</p>
+        </div>
+    </div>
+
+    <div class="row g-4 justify-content-center">
+        <!-- ABHA Card View -->
+        <div class="col-lg-6">
+            {% if profile and profile.is_verified %}
+            <div class="abha-card">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-bold tracking-wider text-uppercase small text-warning">National Health Authority</span>
+                    <span class="badge bg-success"><i class="bi bi-patch-check-fill"></i> Verified</span>
+                </div>
+                <div class="abha-tricolor"></div>
+                <div class="abha-chip"></div>
+
+                <div class="mb-3">
+                    <div class="small text-white-50 text-uppercase">ABHA Number</div>
+                    <div class="abha-number">{{ profile.abha_number }}</div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-end mt-4">
+                    <div>
+                        <div class="small text-white-50 text-uppercase">Holder Name</div>
+                        <h5 class="fw-bold mb-1">{{ profile.full_name }}</h5>
+                        <div class="small text-warning">{{ profile.abha_address }}</div>
+                    </div>
+                    <div class="text-end small text-white-50">
+                        <div>Gender: {{ profile.gender|title if profile.gender else 'N/A' }}</div>
+                        <div>DOB: {{ profile.date_of_birth.strftime('%Y-%m-%d') if profile.date_of_birth else 'N/A' }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-custom p-4 mt-4">
+                <h6 class="fw-bold text-success mb-2"><i class="bi bi-shield-check"></i> Impersonation Protection Active</h6>
+                <p class="text-muted small mb-0">
+                    Patient <strong>{{ patient.full_name }}</strong> is linked with official ABHA ID <code>{{ profile.abha_number }}</code>. Any uploaded medical records or insurance claims with mismatched patient demographics will automatically trigger critical identity tamper flags.
+                </p>
+            </div>
+
+            {% else %}
+
+            <!-- Registration / Linking Flow -->
+            <div class="card-custom p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-link-45deg"></i> Link ABHA Account to Patient #{{ patient.patient_id }}</h5>
+                <p class="text-muted small mb-4">
+                    Authenticate via the NHA Sandbox to verify patient identity against the national registry.
+                </p>
+
+                <!-- Step 1: Request OTP -->
+                <div id="step1">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">14-Digit ABHA Number</label>
+                        <input type="text" id="abhaNum" class="form-control" placeholder="14-1234-5678-9012" value="14-1234-5678-9012">
+                        <div class="form-text">Try sandbox number: <code>14-1234-5678-9012</code> or <code>91-9876-5432-1098</code></div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold">Authentication Method</label>
+                        <select id="authMethod" class="form-select">
+                            <option value="mobile_otp">Mobile OTP (Aadhaar Linked Mobile)</option>
+                            <option value="aadhaar_otp">Aadhaar OTP (UIDAI Biometric / OTP)</option>
+                        </select>
+                    </div>
+
+                    <button onclick="requestOTP()" class="btn btn-primary w-100" id="reqBtn">
+                        <i class="bi bi-send"></i> Send Verification OTP
+                    </button>
+                </div>
+
+                <!-- Step 2: Verify OTP -->
+                <div id="step2" style="display: none;">
+                    <div class="alert alert-info small" id="otpNotice"></div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold">Enter 6-Digit Sandbox OTP</label>
+                        <input type="text" id="otpInput" class="form-control text-center fs-4 letter-spacing-2" maxlength="6" placeholder="123456" value="123456">
+                        <div class="form-text text-center">Deterministic Sandbox PIN is <code>123456</code></div>
+                    </div>
+
+                    <button onclick="verifyOTP()" class="btn btn-success w-100 mb-2" id="verBtn">
+                        <i class="bi bi-patch-check"></i> Verify & Link ABHA
+                    </button>
+                    <button onclick="resetFlow()" class="btn btn-outline-secondary btn-sm w-100">
+                        Back to ABHA Input
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+let currentTxnId = "";
+
+function showAlert(msg, cat="success") {
+    document.getElementById('flashAlert').innerHTML = `
+        <div class="alert alert-${cat} alert-dismissible fade show" role="alert">
+            ${msg}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+}
+
+function requestOTP() {
+    const abha = document.getElementById('abhaNum').value;
+    const method = document.getElementById('authMethod').value;
+    const btn = document.getElementById('reqBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Sending...';
+
+    fetch('{{ url_for("abha_bp.request_otp") }}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({abha_number: abha, auth_method: method})
+    })
+    .then(r => r.json())
+    .then(data => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-send"></i> Send Verification OTP';
+        if (data.success) {
+            currentTxnId = data.txn_id;
+            document.getElementById('step1').style.display = 'none';
+            document.getElementById('step2').style.display = 'block';
+            document.getElementById('otpNotice').innerText = data.message;
+        } else {
+            showAlert(data.error, 'danger');
+        }
+    });
+}
+
+function verifyOTP() {
+    const otp = document.getElementById('otpInput').value;
+    const btn = document.getElementById('verBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Verifying...';
+
+    fetch('{{ url_for("abha_bp.verify_otp") }}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            txn_id: currentTxnId,
+            otp: otp,
+            patient_id: {{ patient.patient_id }}
+        })
+    })
+    .then(r => r.json())
+    .then(data => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-patch-check"></i> Verify & Link ABHA';
+        if (data.success) {
+            showAlert('ABHA successfully linked and verified! Reloading...', 'success');
+            setTimeout(() => { location.reload(); }, 1200);
+        } else {
+            showAlert(data.error, 'danger');
+        }
+    });
+}
+
+function resetFlow() {
+    document.getElementById('step1').style.display = 'block';
+    document.getElementById('step2').style.display = 'none';
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

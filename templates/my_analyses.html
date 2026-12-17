@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Analysis History | MediTrust</title>
+
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-hover: #06635c;
+            --bg-page: #f4f7fb;
+            --card-bg: #ffffff;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg-page);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 24px 16px;
+        }
+
+        .container {
+            max-width: 1050px;
+            margin: 0 auto;
+        }
+
+        .header, .analysis-card, .filter-bar {
+            background: var(--card-bg);
+            padding: 24px;
+            border-radius: 14px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border-color);
+        }
+
+        h1 {
+            margin: 0 0 10px;
+            font-size: 26px;
+            color: #0f172a;
+        }
+
+        h2 {
+            font-size: 18px;
+            margin: 0;
+        }
+
+        .muted {
+            color: var(--text-muted);
+            line-height: 1.6;
+            margin: 0 0 16px;
+            font-size: 14px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+        }
+
+        .button {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--primary);
+            color: white;
+            padding: 9px 18px;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            border: none;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .button:hover {
+            background: var(--primary-hover);
+            color: white;
+        }
+
+        .button.secondary {
+            background: #f1f5f9;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
+
+        .button.secondary:hover {
+            background: #e2e8f0;
+        }
+
+        /* FILTER & SEARCH BAR */
+        .filter-bar {
+            padding: 16px 20px;
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .search-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            min-width: 240px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 8px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(8, 126, 117, 0.15);
+        }
+
+        .filter-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-select {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 13px;
+            background: white;
+            color: #334155;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .section-heading {
+            margin: 24px 0 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .analysis-card {
+            border-left: 5px solid #087E75;
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+
+        .analysis-card:hover {
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+        }
+
+        .analysis-card.risk-high-card {
+            border-left-color: #ef4444;
+        }
+
+        .analysis-card.risk-medium-card {
+            border-left-color: #f59e0b;
+        }
+
+        .analysis-card.risk-low-card {
+            border-left-color: #10b981;
+        }
+
+        .card-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .analysis-link {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .analysis-link:hover {
+            text-decoration: underline;
+        }
+
+        .reference {
+            margin-top: 6px;
+            color: var(--text-muted);
+            font-size: 13px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        .details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 14px;
+            margin-top: 20px;
+        }
+
+        .detail-box {
+            background: #f8fafc;
+            padding: 12px 14px;
+            border-radius: 8px;
+            border: 1px solid #edf2f7;
+        }
+
+        .label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .value {
+            font-weight: 700;
+            font-size: 14px;
+            color: #1e293b;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 16px;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+
+        .risk-low {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .risk-medium {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .risk-high {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .risk-unknown {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .status-badge {
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+
+        .score-bar {
+            height: 7px;
+            background: #e2e8f0;
+            border-radius: 8px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .score-fill {
+            height: 100%;
+            border-radius: 8px;
+        }
+
+        .score-low { background: #10b981; }
+        .score-medium { background: #f59e0b; }
+        .score-high { background: #ef4444; }
+
+        .notice {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+            padding: 14px 18px;
+            border-radius: 10px;
+            line-height: 1.5;
+            font-size: 13px;
+            margin-top: 24px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        /* PAGINATION */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            align-items: center;
+            margin-top: 24px;
+        }
+
+        .page-btn {
+            padding: 7px 14px;
+            border: 1px solid #cbd5e1;
+            background: white;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            color: #334155;
+        }
+
+        .page-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="container">
+
+        <!-- HEADER BLOCK -->
+        <section class="header">
+            <h1>My Analysis History</h1>
+            <p class="muted">
+                Review your submitted medical documents, automated fraud risk assessments, and clinical verification audits in one centralized workspace.
+            </p>
+
+            <div class="actions">
+                <a class="button" href="{{ url_for('verify_document') }}">
+                    <span>+</span> Upload & Analyze Report
+                </a>
+                <a class="button secondary" href="{{ url_for('document.list_documents') }}">
+                    📁 Document Repository
+                </a>
+                <a class="button secondary" href="{{ url_for('tampering.list_tampering_records') }}">
+                    🛡️ Tampering Hub
+                </a>
+                <a class="button secondary" href="{{ url_for('dashboard') }}">
+                    ← Back to Dashboard
+                </a>
+            </div>
+        </section>
+
+        <!-- SEARCH AND FILTER BAR -->
+        <section class="filter-bar">
+            <div class="search-group">
+                <input type="text" id="searchInput" class="search-input" placeholder="Search by MediTrust Reference, ID, or Date..." onkeyup="filterAnalyses()">
+            </div>
+            <div class="filter-controls">
+                <select id="riskFilter" class="filter-select" onchange="filterAnalyses()">
+                    <option value="all">All Risk Levels</option>
+                    <option value="low">Low Risk</option>
+                    <option value="medium">Medium Risk</option>
+                    <option value="high">High Risk</option>
+                </select>
+                <select id="statusFilter" class="filter-select" onchange="filterAnalyses()">
+                    <option value="all">All Review Statuses</option>
+                    <option value="pending">Pending</option>
+                    <option value="verified">Verified</option>
+                    <option value="rejected">Rejected</option>
+                </select>
+            </div>
+        </section>
+
+        <!-- SECTION HEADING WITH COUNT -->
+        <div class="section-heading">
+            <h2 id="totalCountHeading">Your Reports ({{ analyses|length }})</h2>
+            <span id="filteredCountNotice" style="font-size: 13px; color: var(--text-muted); display: none;"></span>
+        </div>
+
+        {% if analyses %}
+            <div id="analysesList">
+            {% for item in analyses %}
+                {% set risk = (item.risk_level or 'low')|lower|trim %}
+                {% set status = (item.review_status or 'pending')|lower|trim %}
+
+                <article class="analysis-card risk-{{ risk }}-card"
+                         data-reference="{{ (item.internal_reference or '')|lower }}"
+                         data-id="{{ item.analysis_id }}"
+                         data-risk="{{ risk }}"
+                         data-status="{{ status }}">
+
+                    <div class="card-heading">
+                        <div>
+                            <h2>
+                                <a class="analysis-link" href="{{ url_for('analysis_details', analysis_id=item.analysis_id) }}">
+                                    Analysis #{{ item.analysis_id }} →
+                                </a>
+                            </h2>
+                            <div class="reference">
+                                MediTrust Ref: <strong>{{ item.internal_reference or ('DOC-2026-' ~ '%06d'|format(item.analysis_id)) }}</strong>
+                            </div>
+                        </div>
+
+                        <span class="badge
+                            {% if risk == 'low' %}
+                                risk-low
+                            {% elif risk == 'medium' %}
+                                risk-medium
+                            {% elif risk == 'high' %}
+                                risk-high
+                            {% else %}
+                                risk-unknown
+                            {% endif %}">
+                            {{ (item.risk_level or 'Low')|capitalize }} Risk
+                        </span>
+                    </div>
+
+                    <div class="details">
+                        <div class="detail-box">
+                            <div class="label">Date Submitted</div>
+                            <div class="value">
+                                {% if item.created_at %}
+                                    {% if item.created_at.__class__.__name__ == 'datetime' %}
+                                        {{ item.created_at.strftime('%d-%m-%Y %H:%M') }}
+                                    {% else %}
+                                        {{ item.created_at[:16] }}
+                                    {% endif %}
+                                {% else %}
+                                    Today
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="detail-box">
+                            <div class="label">Fraud Risk Score</div>
+                            <div class="value">
+                                {{ item.risk_score|round(1) if item.risk_score is not none else 0.0 }} / 100
+                            </div>
+                            <div class="score-bar">
+                                <div class="score-fill score-{{ risk }}" style="width: {{ [item.risk_score or 5.0, 100]|min }}%;"></div>
+                            </div>
+                        </div>
+
+                        <div class="detail-box">
+                            <div class="label">Verification Status</div>
+                            <div class="value">
+                                <span class="badge status-badge">
+                                    {{ (item.review_status or 'Pending')|capitalize }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="actions">
+                        <a class="button" href="{{ url_for('analysis_details', analysis_id=item.analysis_id) }}">
+                            View Report Details →
+                        </a>
+                    </div>
+                </article>
+            {% endfor %}
+            </div>
+
+            <!-- PAGINATION BAR -->
+            <div class="pagination" id="paginationControls">
+                <button class="page-btn" id="prevPageBtn" onclick="changePage(-1)">← Previous</button>
+                <span id="pageIndicator" style="font-size: 13px; font-weight: 600; color: #475569;">Page 1</span>
+                <button class="page-btn" id="nextPageBtn" onclick="changePage(1)">Next →</button>
+            </div>
+
+        {% else %}
+            <section class="analysis-card empty-state">
+                <div style="font-size: 40px; margin-bottom: 10px;">📋</div>
+                <h2>No analyses yet</h2>
+                <p class="muted">
+                    You haven't submitted any medical reports for forensic analysis yet. Upload a laboratory report or prescription to screen for tampering.
+                </p>
+                <a class="button" href="{{ url_for('verify_document') }}">
+                    Analyze Your First Report
+                </a>
+            </section>
+        {% endif %}
+
+        <div class="notice">
+            <strong>🛡️ Verification Notice:</strong> Automated fraud risk scores and anomaly detection flags are decision-support indicators engineered for forensic auditors and clinicians. Authenticity evaluations reflect document integrity heuristics and cross-patient collision verification.
+        </div>
+
+    </main>
+
+    <script>
+        const PAGE_SIZE = 6;
+        let currentPage = 1;
+        let visibleCards = [];
+
+        function getCards() {
+            return Array.from(document.querySelectorAll("#analysesList .analysis-card"));
+        }
+
+        function filterAnalyses() {
+            const query = (document.getElementById("searchInput")?.value || "").toLowerCase().trim();
+            const riskFilter = document.getElementById("riskFilter")?.value || "all";
+            const statusFilter = document.getElementById("statusFilter")?.value || "all";
+
+            const cards = getCards();
+            visibleCards = [];
+
+            cards.forEach(card => {
+                const ref = card.getAttribute("data-reference") || "";
+                const id = card.getAttribute("data-id") || "";
+                const risk = card.getAttribute("data-risk") || "";
+                const status = card.getAttribute("data-status") || "";
+
+                const matchesQuery = !query || ref.includes(query) || id.includes(query);
+                const matchesRisk = (riskFilter === "all") || (risk === riskFilter);
+                const matchesStatus = (statusFilter === "all") || (status === statusFilter);
+
+                if (matchesQuery && matchesRisk && matchesStatus) {
+                    visibleCards.push(card);
+                } else {
+                    card.style.display = "none";
+                }
+            });
+
+            currentPage = 1;
+            renderPagination();
+        }
+
+        function renderPagination() {
+            const total = visibleCards.length;
+            const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+            const startIdx = (currentPage - 1) * PAGE_SIZE;
+            const endIdx = startIdx + PAGE_SIZE;
+
+            visibleCards.forEach((card, idx) => {
+                card.style.display = (idx >= startIdx && idx < endIdx) ? "block" : "none";
+            });
+
+            const pageIndicator = document.getElementById("pageIndicator");
+            if (pageIndicator) {
+                pageIndicator.textContent = `Page ${currentPage} of ${totalPages} (${total} items)`;
+            }
+
+            const prevBtn = document.getElementById("prevPageBtn");
+            const nextBtn = document.getElementById("nextPageBtn");
+            if (prevBtn) prevBtn.disabled = (currentPage <= 1);
+            if (nextBtn) nextBtn.disabled = (currentPage >= totalPages);
+
+            const paginationControls = document.getElementById("paginationControls");
+            if (paginationControls) {
+                paginationControls.style.display = total <= PAGE_SIZE ? "none" : "flex";
+            }
+        }
+
+        function changePage(delta) {
+            const totalPages = Math.ceil(visibleCards.length / PAGE_SIZE);
+            const target = currentPage + delta;
+            if (target >= 1 && target <= totalPages) {
+                currentPage = target;
+                renderPagination();
+                window.scrollTo({ top: 120, behavior: 'smooth' });
+            }
+        }
+
+        // Initialize on load
+        document.addEventListener("DOMContentLoaded", () => {
+            visibleCards = getCards();
+            renderPagination();
+        });
+    </script>
+</body>
+</html>

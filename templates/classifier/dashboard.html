@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Medical Document Type Classification | MediTrust</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --card-bg: #ffffff;
+            --border: #e2e8f0;
+        }
+        body {
+            background-color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #0f172a;
+        }
+        .navbar-custom {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+        }
+        .stat-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+            transition: transform 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+        .stat-val {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .badge-lab { background-color: #087E75; color: #fff; }
+        .badge-rx { background-color: #0284c7; color: #fff; }
+        .badge-bill { background-color: #16a34a; color: #fff; }
+        .badge-discharge { background-color: #d97706; color: #fff; }
+        .badge-radiology { background-color: #7c3aed; color: #fff; }
+        .doc-table {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .doc-table th {
+            background: #f1f5f9;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 0.5px;
+            color: #475569;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-custom">
+    <div class="container-fluid">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="/">
+            <span class="badge bg-success rounded-pill px-3 py-2"><i class="bi bi-file-earmark-medical"></i> MediTrust</span>
+            <span>Document Classifier Cockpit</span>
+        </a>
+        <div class="d-flex align-items-center gap-3">
+            <span class="text-muted small"><i class="bi bi-person-circle"></i> {{ user.full_name }} ({{ user.role.title() }})</span>
+            <a href="/" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Main Dashboard</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid py-4 px-4">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">AI Medical Document Type Classification</h2>
+            <p class="text-muted mb-0">Multinomial Naive Bayes + TF-IDF with clinical taxonomy for automated category triage.</p>
+        </div>
+    </div>
+
+    <!-- Statistics Overview -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="text-muted small fw-bold">TOTAL CLASSIFIED</div>
+                <div class="stat-val mt-1">{{ stats.total_classified }}</div>
+                <div class="text-muted small mt-1">Processed across repository</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="text-muted small fw-bold">AVG CONFIDENCE</div>
+                <div class="stat-val mt-1">{{ (stats.average_confidence * 100)|round(1) }}%</div>
+                <div class="text-muted small mt-1">Model certainty across inferences</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="text-muted small fw-bold">CONFIRMED CASES</div>
+                <div class="stat-val mt-1 text-success">{{ stats.confirmed_count }}</div>
+                <div class="text-muted small mt-1">Clinician / reviewer approved</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="text-muted small fw-bold">MANUAL OVERRIDES</div>
+                <div class="stat-val mt-1 text-warning">{{ stats.overridden_count }}</div>
+                <div class="text-muted small mt-1">Override rate: {{ stats.override_rate }}%</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Distribution Pills -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4 p-3 bg-white">
+        <h6 class="fw-bold text-muted mb-3"><i class="bi bi-pie-chart"></i> CLASSIFIED DISTRIBUTION BY DOCUMENT TYPE</h6>
+        <div class="row g-2">
+            <div class="col">
+                <div class="p-3 rounded-2 bg-light d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="badge badge-lab me-2">Lab Report</span>
+                        <span class="fw-bold">{{ stats.type_counts.get('lab_report', 0) }}</span>
+                    </div>
+                    <small class="text-muted">Biochemistry / Blood</small>
+                </div>
+            </div>
+            <div class="col">
+                <div class="p-3 rounded-2 bg-light d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="badge badge-rx me-2">Prescription</span>
+                        <span class="fw-bold">{{ stats.type_counts.get('prescription', 0) }}</span>
+                    </div>
+                    <small class="text-muted">Doctor Rx Orders</small>
+                </div>
+            </div>
+            <div class="col">
+                <div class="p-3 rounded-2 bg-light d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="badge badge-bill me-2">Medical Bill</span>
+                        <span class="fw-bold">{{ stats.type_counts.get('medical_bill', 0) }}</span>
+                    </div>
+                    <small class="text-muted">Hospital Invoices</small>
+                </div>
+            </div>
+            <div class="col">
+                <div class="p-3 rounded-2 bg-light d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="badge badge-discharge me-2">Discharge Summary</span>
+                        <span class="fw-bold">{{ stats.type_counts.get('discharge_summary', 0) }}</span>
+                    </div>
+                    <small class="text-muted">Inpatient Summaries</small>
+                </div>
+            </div>
+            <div class="col">
+                <div class="p-3 rounded-2 bg-light d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="badge badge-radiology me-2">Radiology Report</span>
+                        <span class="fw-bold">{{ stats.type_counts.get('radiology_report', 0) }}</span>
+                    </div>
+                    <small class="text-muted">X-Ray / MRI / CT</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Documents Queue Table -->
+    <div class="doc-table shadow-sm">
+        <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0"><i class="bi bi-folder2-open"></i> Medical Documents Queue</h5>
+            <span class="badge bg-secondary">{{ documents|length }} records</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-3">Doc #</th>
+                        <th>Document Name</th>
+                        <th>Patient</th>
+                        <th>Classified Type</th>
+                        <th>Confidence</th>
+                        <th>Review Status</th>
+                        <th>Uploaded Date</th>
+                        <th class="text-end pe-3">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for doc in documents %}
+                    <tr>
+                        <td class="ps-3 fw-bold">#{{ doc.document_id }}</td>
+                        <td>
+                            <div class="fw-bold">{{ doc.original_filename }}</div>
+                            <small class="text-muted">{{ (doc.file_size_bytes / 1024)|round(1) }} KB &bull; {{ doc.mime_type }}</small>
+                        </td>
+                        <td>
+                            {% if doc.patient %}
+                                <div class="fw-semibold">{{ doc.patient.full_name }}</div>
+                                <small class="text-muted">{{ doc.patient.global_pid }}</small>
+                            {% else %}
+                                <span class="text-muted">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if doc.document_type == 'lab_report' %}
+                                <span class="badge badge-lab px-2 py-1"><i class="bi bi-droplet"></i> Lab Report</span>
+                            {% elif doc.document_type == 'prescription' %}
+                                <span class="badge badge-rx px-2 py-1"><i class="bi bi-capsule"></i> Prescription</span>
+                            {% elif doc.document_type == 'medical_bill' or doc.document_type == 'bill' %}
+                                <span class="badge badge-bill px-2 py-1"><i class="bi bi-receipt"></i> Medical Bill</span>
+                            {% elif doc.document_type == 'discharge_summary' %}
+                                <span class="badge badge-discharge px-2 py-1"><i class="bi bi-hospital"></i> Discharge Summary</span>
+                            {% elif doc.document_type == 'radiology_report' %}
+                                <span class="badge badge-radiology px-2 py-1"><i class="bi bi-radioactive"></i> Radiology Report</span>
+                            {% else %}
+                                <span class="badge bg-secondary px-2 py-1">{{ doc.document_type }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if doc.classification_record %}
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress flex-grow-1" style="height: 6px; width: 60px;">
+                                        <div class="progress-bar bg-success" role="progressbar" style="width: {{ (doc.classification_record.confidence_score * 100)|round }}%;"></div>
+                                    </div>
+                                    <small class="fw-bold">{{ (doc.classification_record.confidence_score * 100)|round(1) }}%</small>
+                                </div>
+                            {% else %}
+                                <span class="text-muted small">Not run</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if doc.classification_record and doc.classification_record.is_overridden %}
+                                <span class="badge bg-warning text-dark"><i class="bi bi-pencil"></i> Overridden</span>
+                            {% elif doc.classification_record and doc.classification_record.is_confirmed %}
+                                <span class="badge bg-success"><i class="bi bi-check-circle"></i> Confirmed</span>
+                            {% else %}
+                                <span class="badge bg-light text-secondary border">Auto</span>
+                            {% endif %}
+                        </td>
+                        <td><small class="text-muted">{{ doc.upload_timestamp.strftime('%Y-%m-%d %H:%M') }}</small></td>
+                        <td class="text-end pe-3">
+                            <a href="{{ url_for('classifier_bp.inspect_document', doc_id=doc.document_id) }}" class="btn btn-outline-primary btn-sm">
+                                <i class="bi bi-sliders"></i> Inspect / Review
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">
+                            No medical documents uploaded yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

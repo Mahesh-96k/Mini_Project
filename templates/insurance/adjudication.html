@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claim {{ claim.claim_number }} Adjudication Cockpit | MediTrust</title>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --info: #2563eb;
+            --info-bg: #eff6ff;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f8fafc;
+            color: var(--text-dark);
+            line-height: 1.5;
+        }
+        .top-nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-dark);
+            text-decoration: none;
+        }
+        .brand-badge {
+            background: var(--primary);
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+        .nav-links { display: flex; gap: 16px; align-items: center; }
+        .nav-link { color: var(--text-muted); text-decoration: none; font-size: 13px; font-weight: 600; }
+        .container { max-width: 1050px; margin: 30px auto; padding: 0 20px; }
+        
+        .header-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+        }
+        .card h2 { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+        
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .info-row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+        .info-label { color: var(--text-muted); }
+        .info-val { font-weight: 600; }
+        
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .badge-approved { background: var(--success-bg); color: var(--success); }
+        .badge-flagged_audit { background: var(--warning-bg); color: var(--warning); }
+        .badge-rejected { background: var(--danger-bg); color: var(--danger); }
+        .badge-submitted { background: var(--info-bg); color: var(--info); }
+        
+        .score-circle {
+            width: 85px;
+            height: 85px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 22px;
+        }
+        .score-circle span { font-size: 10px; font-weight: 600; text-transform: uppercase; }
+        
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 8px;
+            text-decoration: none;
+            border: 1px solid var(--border);
+            background: #fff;
+            color: var(--text-dark);
+            cursor: pointer;
+        }
+        .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="/" class="brand">
+            <span class="brand-badge">M</span>
+            <span>MediTrust Claims Hub</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/claims" class="nav-link">&larr; Back to Claims</a>
+            <a href="/billing" class="nav-link">Billing Audit</a>
+            <a href="/auth/logout" class="nav-link">Sign Out</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="header-card">
+            <div>
+                <span class="badge badge-{{ claim.adjudication_status }}">
+                    {{ claim.adjudication_status|replace('_', ' ') }}
+                </span>
+                <h1 style="font-size: 22px; font-weight: 800; margin-top: 6px;">
+                    Claim #{{ claim.claim_number }}
+                </h1>
+                <p style="font-size: 13px; color: var(--text-muted);">
+                    Policy: <strong>{{ claim.policy_number }}</strong> | Insurer: <strong>{{ claim.insurer_name }}</strong>
+                </p>
+            </div>
+            <div style="display: flex; gap: 16px; align-items: center;">
+                <div class="score-circle" style="background: {% if claim.fraud_risk_score >= 60 %}#fee2e2; color: #dc2626; border: 3px solid #dc2626;{% elif claim.fraud_risk_score >= 30 %}#fef3c7; color: #d97706; border: 3px solid #d97706;{% else %}#dcfce7; color: #16a34a; border: 3px solid #16a34a;{% endif %};">
+                    {{ claim.fraud_risk_score|round(1) }}%
+                    <span>Fraud Risk</span>
+                </div>
+                {% if user_role in ['admin', 'reviewer', 'hospital_staff'] %}
+                <form method="POST" action="/claims/adjudicate/{{ claim.claim_id }}" style="margin: 0;">
+                    <button type="submit" class="btn btn-primary">
+                        ⚡ Re-Adjudicate Claim
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Claim Financials & Provenance -->
+        <div class="card">
+            <h2>Claim Financials & Patient Identification</h2>
+            <div class="grid-2">
+                <div>
+                    <div class="info-row">
+                        <span class="info-label">Patient Name:</span>
+                        <span class="info-val">{{ claim.patient.full_name if claim.patient else 'Unknown' }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Global Patient ID:</span>
+                        <span class="info-val"><code>{{ claim.patient.global_pid if claim.patient else 'N/A' }}</code></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Submission Date:</span>
+                        <span class="info-val">{{ claim.submitted_at.strftime('%Y-%m-%d %H:%M') if claim.submitted_at else 'N/A' }}</span>
+                    </div>
+                </div>
+                <div>
+                    <div class="info-row">
+                        <span class="info-label">Claimed Reimbursement:</span>
+                        <span class="info-val" style="font-size: 16px;">₹{{ "{:,.2f}".format(claim.claimed_amount) }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Approved Payout Amount:</span>
+                        <span class="info-val" style="font-size: 16px; color: {% if claim.approved_amount and claim.approved_amount > 0 %}var(--success){% else %}var(--danger){% endif %};">
+                            {% if claim.approved_amount is not none %}
+                            ₹{{ "{:,.2f}".format(claim.approved_amount) }}
+                            {% else %}
+                            Pending Adjudication
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Adjudication Decision:</span>
+                        <span class="info-val">
+                            <span class="badge badge-{{ claim.adjudication_status }}">
+                                {{ claim.adjudication_status|upper }}
+                            </span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Adjudication Notes & Findings -->
+        <div class="card">
+            <h2>Forensic Adjudication Findings & Audit Summary</h2>
+            <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+                <p style="font-size: 14px; font-weight: 600; color: var(--text-dark);">
+                    Adjudicator Commentary:
+                </p>
+                <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+                    {{ claim.adjudication_notes or 'Claim awaiting automated forensic evaluation.' }}
+                </p>
+            </div>
+
+            {% if findings is defined and findings %}
+            <div style="margin-bottom: 16px;">
+                {% for f in findings %}
+                <div style="padding: 10px 14px; border-radius: 8px; margin-bottom: 8px; border-left: 4px solid {% if f.severity == 'critical' %}#dc2626; background:#fef2f2;{% elif f.severity == 'high' %}#d97706; background:#fffbeb;{% else %}#2563eb; background:#eff6ff;{% endif %}">
+                    <div style="font-size: 12px; font-weight: 700; text-transform: uppercase;">
+                        {{ f.category | replace('_', ' ') }} · {{ f.severity }}
+                    </div>
+                    <div style="font-size: 13px; margin-top: 2px;">{{ f.description }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px;">
+                {% if claim.bill_document_id %}
+                <a href="/billing/audit/{{ claim.bill_document_id }}" class="btn">
+                    📄 Supporting Invoice (#{{ claim.bill_document_id }})
+                </a>
+                <a href="/risk/pdf/{{ claim.bill_document_id }}" class="btn">
+                    Download Forensic PDF
+                </a>
+                {% endif %}
+                {% if claim.discharge_document_id %}
+                <a href="/documents/{{ claim.discharge_document_id }}/extraction" class="btn">
+                    🏥 Discharge Summary (#{{ claim.discharge_document_id }})
+                </a>
+                {% endif %}
+                {% if claim.lab_document_id %}
+                <a href="/documents/{{ claim.lab_document_id }}/extraction" class="btn">
+                    🧪 Medical Report (#{{ claim.lab_document_id }})
+                </a>
+                {% endif %}
+                {% if claim.prescription_document_id %}
+                <a href="/documents/{{ claim.prescription_document_id }}/extraction" class="btn">
+                    💊 Prescription (#{{ claim.prescription_document_id }})
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Claim Verification History -->
+        {% if verification_history is defined %}
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h2 style="margin:0;">Claim Verification History</h2>
+                <a href="/claims/api/{{ claim.claim_id }}/history" target="_blank" class="btn" style="padding:5px 10px; font-size:12px;">History JSON</a>
+            </div>
+            {% if verification_history %}
+            <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                <thead>
+                    <tr style="background:#f8fafc; text-align:left;">
+                        <th style="padding:8px 10px; border-bottom:1px solid var(--border);">Event</th>
+                        <th style="padding:8px 10px; border-bottom:1px solid var(--border);">Timestamp</th>
+                        <th style="padding:8px 10px; border-bottom:1px solid var(--border);">Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for h in verification_history %}
+                    <tr>
+                        <td style="padding:8px 10px; border-bottom:1px solid #f1f5f9;"><strong>{{ h.event }}</strong></td>
+                        <td style="padding:8px 10px; border-bottom:1px solid #f1f5f9; color:var(--text-muted);">{{ h.timestamp }}</td>
+                        <td style="padding:8px 10px; border-bottom:1px solid #f1f5f9;">{{ h.details }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p style="font-size:13px; color:var(--text-muted);">No audit history recorded yet.</p>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>

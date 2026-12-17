@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tampering & Fraud Forensic Report #{{ document.document_id }} | MediTrust</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --info-bg: #f0f9ff;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f8fafc;
+            color: var(--text-dark);
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 1240px;
+            margin: 24px auto 60px;
+            padding: 0 24px;
+        }
+        .top-nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-dark);
+            text-decoration: none;
+        }
+        .brand-badge {
+            background: var(--primary);
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-size: 16px;
+            font-weight: 800;
+        }
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            font-size: 14px;
+        }
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .nav-links a:hover {
+            color: var(--primary);
+        }
+
+        /* Risk Gauge Card */
+        .risk-hero {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 26px 28px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 28px;
+            align-items: center;
+        }
+        .risk-score-box {
+            text-align: center;
+            padding: 22px;
+            border-radius: 14px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.02);
+        }
+        .risk-score-val {
+            font-size: 50px;
+            font-weight: 900;
+            line-height: 1;
+            margin: 10px 0;
+            letter-spacing: -1px;
+        }
+        .badge-risk-high { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; font-weight: 800; }
+        .badge-risk-medium { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; font-weight: 800; }
+        .badge-risk-low { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; font-weight: 800; }
+
+        .score-high { color: var(--danger); }
+        .score-medium { color: var(--warning); }
+        .score-low { color: var(--success); }
+
+        /* Grid */
+        .section-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+        .card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 24px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03);
+            margin-bottom: 24px;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+        .card-title {
+            font-size: 16px;
+            font-weight: 750;
+            color: var(--text-dark);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Findings list */
+        .finding-item {
+            background: #f8fafc;
+            border-left: 4px solid var(--border);
+            border-radius: 8px;
+            padding: 14px 18px;
+            margin-bottom: 12px;
+            font-size: 13.5px;
+            border: 1px solid #edf2f7;
+            border-left-width: 4px;
+        }
+        .finding-high { border-left-color: var(--danger); background: #fffafa; }
+        .finding-medium { border-left-color: var(--warning); background: #fffdf5; }
+        .finding-low { border-left-color: var(--primary); background: #f9fbfb; }
+        .finding-info { border-left-color: #64748b; background: #f8fafc; }
+
+        .badge-sev {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-right: 6px;
+        }
+        .badge-sev-critical { background: #dc2626; color: white; }
+        .badge-sev-high { background: #ef4444; color: white; }
+        .badge-sev-medium { background: #f59e0b; color: white; }
+        .badge-sev-low { background: #087E75; color: white; }
+        .badge-sev-info { background: #64748b; color: white; }
+
+        /* Preview Containers */
+        .preview-box {
+            background: #0b1329;
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            overflow: hidden;
+            text-align: center;
+            padding: 14px;
+            min-height: 380px;
+            max-height: 520px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.4);
+        }
+        .preview-box img {
+            max-width: 100%;
+            max-height: 480px;
+            object-fit: contain;
+            border-radius: 6px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            text-align: left;
+        }
+        th {
+            background: #f8fafc;
+            padding: 10px 14px;
+            color: var(--text-muted);
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+        }
+        td {
+            padding: 10px 14px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+
+        .btn {
+            padding: 7px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-outline { background: white; border: 1px solid var(--border); color: var(--text-dark); }
+        .alert {
+            padding: 12px 18px;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #166534;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        .disclaimer-banner {
+            background: #f0fdfa;
+            border: 1px solid #99f6e4;
+            color: #0f766e;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="{{ url_for('home') }}" class="brand">
+            <span class="brand-badge">M</span>
+            <span>MediTrust <span style="font-weight: 400; font-size: 15px; color: var(--text-muted);">| Document Forensics Engine</span></span>
+        </a>
+        <div class="nav-links">
+            <a href="{{ url_for('document.view_extraction', doc_id=document.document_id) }}">&larr; Back to OCR Extraction</a>
+            <a href="{{ url_for('tampering.list_tampering_records') }}">Tampering Hub</a>
+            <a href="{{ url_for('document.list_documents') }}">Repository</a>
+            <a href="{{ url_for('duplicate.list_duplicates') }}">Duplicate Hub</a>
+            <span style="color: var(--border);">|</span>
+            <span style="font-size: 13px; color: var(--text-muted);">{{ user.username }} ({{ role }})</span>
+            <a href="{{ url_for('auth.logout') }}" style="color: var(--danger);">Logout</a>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Breadcrumb & Top Bar -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+            <div>
+                <span style="color: var(--primary); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px;">
+                    Module 4 Forensic Diagnostics
+                </span>
+                <h1 style="font-size: 24px; color: var(--text-dark); margin: 4px 0 4px;">
+                    Document Tampering & Fraud Indicator Report
+                </h1>
+                <div style="font-size: 13px; color: var(--text-muted);">
+                    Doc #{{ document.document_id }} &middot; <strong>{{ document.original_filename }}</strong> &middot; Patient: {{ document.patient.full_name }} ({{ document.patient.global_pid }})
+                </div>
+            </div>
+
+            <form method="POST" action="{{ url_for('tampering.rescan_document', doc_id=document.document_id) }}">
+                <button type="submit" class="btn btn-outline" style="box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                    🔄 Re-calculate Forensic Rules
+                </button>
+            </form>
+        </div>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="alert">
+                    {% for m in messages %}<p style="margin: 2px 0;">{{ m }}</p>{% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- Forensic System Philosophy Note -->
+        <div class="disclaimer-banner">
+            🛡️ <strong>Forensic Rules Engine Principle:</strong> Technical integrity indicators (PDF chronological anomalies, font substitution, ELA compression variance, timeline reversals) are evaluated objectively. 
+            <strong>Clinical test values are never counted as proof of fraud</strong>, and normal PDF assembly is treated strictly as an investigative indicator, maintaining high explainability and false-positive protection.
+        </div>
+
+        <!-- Student & Patient Explainer Guide -->
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-left: 4px solid var(--primary); border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; font-size: 13px; color: #475569; line-height: 1.5; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+            <div style="font-weight: 700; color: var(--primary); font-size: 13.5px; margin-bottom: 6px;">
+                🎓 Student & Patient Guide: How to Read This Tampering Report
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 8px; font-size: 12px;">
+                <div style="background: #f8fafc; padding: 8px 12px; border-radius: 6px;">
+                    <strong style="color: #0f172a;">Composite Score:</strong> 0–24 is Low Risk (Original document), 25–69 is Medium Risk (Investigate discrepancies), 70–100 is High Risk (Significant modifications detected).
+                </div>
+                <div style="background: #f8fafc; padding: 8px 12px; border-radius: 6px;">
+                    <strong style="color: #0f172a;">Font Divergences:</strong> Flags if individual numbers or results were typed in a different font family or size than the rest of the report.
+                </div>
+                <div style="background: #f8fafc; padding: 8px 12px; border-radius: 6px;">
+                    <strong style="color: #0f172a;">Error Level Analysis (ELA):</strong> For image scans, detects if elements were pasted in after compression. For native vector PDFs, text is already authentic vector data.
+                </div>
+                <div style="background: #f8fafc; padding: 8px 12px; border-radius: 6px;">
+                    <strong style="color: #0f172a;">Timeline & Collisions:</strong> Verifies chronological dates (sample collection before reporting) and flags if this report matches another patient's file.
+                </div>
+            </div>
+        </div>
+
+        <!-- Composite Risk Hero Card -->
+        <section class="risk-hero">
+            <div class="risk-score-box">
+                <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-muted);">
+                    Composite Tampering Score
+                </div>
+                {% set rlevel = document.tamper_risk_level or 'low' %}
+                {% set rscore = document.tamper_risk_score or 0.0 %}
+                <div class="risk-score-val {% if rlevel == 'high' %}score-high{% elif rlevel == 'medium' %}score-medium{% else %}score-low{% endif %}">
+                    {{ rscore|round(1) }}<span style="font-size: 20px; font-weight: 600; color: var(--text-muted);">/100</span>
+                </div>
+                <span class="badge-sev badge-risk-{{ rlevel }}" style="font-size: 13px; padding: 4px 14px; border-radius: 20px;">
+                    {{ rlevel|upper }} FRAUD RISK
+                </span>
+                <div style="font-size: 11px; color: var(--text-muted); margin-top: 8px;">
+                    Scan: {{ document.tamper_scan_timestamp.strftime('%Y-%m-%d %H:%M') if document.tamper_scan_timestamp else 'Just Now' }}
+                </div>
+            </div>
+
+            <div>
+                <h3 style="margin: 0 0 8px; font-size: 18px; color: var(--text-dark);">
+                    Forensic Rules Evaluation Summary
+                </h3>
+                <p style="margin: 0 0 12px; font-size: 13.5px; color: var(--text-muted); line-height: 1.5;">
+                    The document was evaluated across 5 diagnostic vectors: PDF Metadata Chronology, Embedded Font Divergence, 
+                    Image Error Level Analysis (ELA), Specimen Timeline Integrity, and Cross-Patient Duplicate Correlations.
+                </p>
+
+                <div style="display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px;">
+                    <div style="background: white; border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px;">
+                        <strong>{{ metadata_records|length }}</strong> Metadata Flags
+                    </div>
+                    <div style="background: white; border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px;">
+                        <strong>{{ font_records|length }}</strong> Font Divergences
+                    </div>
+                    <div style="background: white; border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px;">
+                        <strong>{{ ela_records|length }}</strong> ELA Discrepancies
+                    </div>
+                    <div style="background: white; border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px;">
+                        <strong>{{ timeline_records|length }}</strong> Timeline Sequence Flags
+                    </div>
+                    <div style="background: white; border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px;">
+                        <strong>{{ duplicate_records|length }}</strong> Cross-Patient Collisions
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Visual Forensic Inspection: Annotated Preview & Error Level Analysis -->
+        <div class="section-grid">
+            <!-- LEFT: SUSPICIOUS REGIONS ANNOTATED PREVIEW -->
+            <div class="card" style="margin-bottom: 0;">
+                <div class="card-header">
+                    <h2 class="card-title"><span>🎯</span> Suspicious Region Highlighting</h2>
+                    <span style="font-size: 12px; color: var(--text-muted);">Bounding-box overlays</span>
+                </div>
+                <div class="preview-box">
+                    <img src="{{ url_for('tampering.serve_annotated_preview', doc_id=document.document_id) }}" alt="Annotated Forensic Document Preview" onerror="this.style.display='none'; document.getElementById('preview-fallback-{{ document.document_id }}').style.display='block';">
+                    <div id="preview-fallback-{{ document.document_id }}" style="display: {% if has_annotated_preview %}none{% else %}block{% endif %}; padding: 60px 20px; color: #94a3b8;">
+                        <div style="font-size: 32px; margin-bottom: 8px;">🛡️</div>
+                        <div>No localized bounding-box anomalies detected on document page 1.</div>
+                    </div>
+                </div>
+                <div style="margin-top: 10px; font-size: 12px; color: var(--text-muted);">
+                    Red & Amber boxes indicate localized font deviations or image compression spikes flagged for human review.
+                </div>
+            </div>
+
+            <!-- RIGHT: ERROR LEVEL ANALYSIS (ELA) -->
+            <div class="card" style="margin-bottom: 0;">
+                <div class="card-header">
+                    <h2 class="card-title"><span>🔬</span> Image Error Level Analysis (ELA)</h2>
+                    <span style="font-size: 12px; color: var(--text-muted);">JPEG compression error map</span>
+                </div>
+                <div class="preview-box">
+                    <img id="ela-img-{{ document.document_id }}" src="{{ url_for('tampering.serve_ela_image', doc_id=document.document_id) }}" alt="ELA Analysis Heatmap" style="display: {% if has_ela_img %}block{% else %}none{% endif %};" onload="this.style.display='block'; var fb=document.getElementById('ela-fallback-{{ document.document_id }}'); if(fb) fb.style.display='none';" onerror="this.style.display='none'; var fb=document.getElementById('ela-fallback-{{ document.document_id }}'); if(fb) fb.style.display='block';">
+                    <div id="ela-fallback-{{ document.document_id }}" style="display: {% if has_ela_img %}none{% else %}block{% endif %}; padding: 40px 20px; color: #475569; text-align: center;">
+                        <div style="font-size: 36px; margin-bottom: 8px;">📄</div>
+                        <div style="font-weight: 700; font-size: 14px; color: #0f172a; margin-bottom: 6px;">Native Digital Vector Document</div>
+                        <div style="font-size: 12.5px; color: #64748b; max-width: 380px; margin: 0 auto; line-height: 1.45;">
+                            This report contains original vector text streams directly from certified laboratory software. 
+                            Raster Error Level Analysis applies to lossy pixel images (JPEG/PNG). Technical integrity was evaluated via font divergence and metadata chronology.
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-top: 10px; font-size: 12px; color: var(--text-muted);">
+                    Uniform dark shading indicates consistent compression. Bright patches or localized clusters highlight possible pasted elements.
+                </div>
+            </div>
+        </div>
+
+        <!-- DETAILED FORENSIC EVIDENCE FINDINGS -->
+        <div class="card" style="margin-top: 24px;">
+            <div class="card-header">
+                <h2 class="card-title"><span>📋</span> Forensic Evidence Ledger (All Rule Invocations)</h2>
+                <span style="font-size: 12px; color: var(--text-muted);">{{ records|length }} total indicator(s)</span>
+            </div>
+
+            {% if records %}
+                {% for rec in records %}
+                    <div class="finding-item finding-{{ rec.severity }}">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
+                            <div>
+                                <span class="badge-sev badge-sev-{{ rec.severity }}">{{ rec.severity }}</span>
+                                <strong style="text-transform: uppercase; font-size: 12px; color: var(--text-dark);">
+                                    {{ rec.detection_type.replace('_', ' ') }}
+                                </strong>
+                                {% if rec.page_number %}
+                                    <span style="font-size: 12px; color: var(--text-muted); margin-left: 6px;">(Page {{ rec.page_number }})</span>
+                                {% endif %}
+                                <span style="font-size: 12px; color: var(--text-muted); margin-left: 6px;">Status: <strong>{{ rec.analysis_status }}</strong></span>
+                            </div>
+
+                            {% if role in ('admin', 'reviewer') and rec.severity != 'info' %}
+                                <form method="POST" action="{{ url_for('tampering.update_indicator_status', tamper_id=rec.tamper_id) }}" style="display: flex; gap: 6px; align-items: center; margin: 0;">
+                                    <select name="status" style="font-size: 11px; padding: 2px 6px; border: 1px solid var(--border); border-radius: 4px;">
+                                        <option value="flagged" {% if rec.analysis_status == 'flagged' %}selected{% endif %}>Flagged</option>
+                                        <option value="reviewed" {% if rec.analysis_status == 'reviewed' %}selected{% endif %}>Reviewed</option>
+                                        <option value="dismissed" {% if rec.analysis_status == 'dismissed' %}selected{% endif %}>Dismissed</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-outline" style="padding: 2px 8px; font-size: 11px;">Save</button>
+                                </form>
+                            {% endif %}
+                        </div>
+
+                        <p style="margin: 0; line-height: 1.5; color: #334155;">
+                            {{ rec.evidence_description }}
+                        </p>
+
+                        {% if rec.region_coordinates %}
+                            <div style="margin-top: 6px; font-family: monospace; font-size: 11px; color: var(--text-muted);">
+                                📍 Coordinate Vector: {{ rec.region_coordinates }}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+                    🛡️ No tampering anomalies or suspicious indicators identified on this document.
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- TIMELINE & METADATA PROVENANCE SUMMARY -->
+        <div class="section-grid">
+            <!-- Timeline Integrity -->
+            <div class="card" style="margin-bottom: 0;">
+                <div class="card-header">
+                    <h3 class="card-title"><span>⏳</span> Specimen vs Result Timeline</h3>
+                </div>
+                <table>
+                    <tbody>
+                        <tr>
+                            <td style="color: var(--text-muted); font-weight: 500;">Document Upload Date</td>
+                            <td style="font-weight: 600;">{{ document.upload_timestamp.strftime('%d/%m/%Y %H:%M') }}</td>
+                        </tr>
+                        <tr>
+                            <td style="color: var(--text-muted); font-weight: 500;">Specimen Timeline Verdict</td>
+                            <td>
+                                {% if timeline_records %}
+                                    <span style="color: var(--danger); font-weight: 700;">⚠️ Chronology Discrepancy Flagged</span>
+                                {% else %}
+                                    <span style="color: var(--success); font-weight: 700;">✓ Chronology Consistent</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- PDF Metadata Provenance -->
+            <div class="card" style="margin-bottom: 0;">
+                <div class="card-header">
+                    <h3 class="card-title"><span>📄</span> Document Digital Provenance</h3>
+                </div>
+                <table>
+                    <tbody>
+                        <tr>
+                            <td style="color: var(--text-muted); font-weight: 500;">MIME Type / Format</td>
+                            <td style="font-weight: 600;">{{ document.mime_type }}</td>
+                        </tr>
+                        <tr>
+                            <td style="color: var(--text-muted); font-weight: 500;">SHA-256 Checksum</td>
+                            <td style="font-family: monospace; font-size: 11px;">{{ document.sha256_hash[:24] }}...</td>
+                        </tr>
+                        <tr>
+                            <td style="color: var(--text-muted); font-weight: 500;">Perceptual Hash (pHash)</td>
+                            <td style="font-family: monospace; font-size: 11px;">{{ document.phash or 'N/A' }}</td>
+                        </tr>
+                        <tr>
+                            <td style="color: var(--text-muted); font-weight: 500;">Live Disk SHA-256 Check</td>
+                            <td>
+                                {% if signature_summary and signature_summary.hash_verified is sameas true %}
+                                    <span style="color: var(--success); font-weight: 700;">✓ Verified Byte-Exact Match</span>
+                                {% elif signature_summary and signature_summary.hash_verified is sameas false %}
+                                    <span style="color: var(--danger); font-weight: 700;">⚠️ File Altered (Hash Mismatch)</span>
+                                {% else %}
+                                    <span style="color: var(--text-muted);">Recorded ({{ document.sha256_hash[:12] }}...)</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- DIGITAL SIGNATURE VALIDATION & COPY-PASTE / SPLICING INDICATORS -->
+        <div class="section-grid" style="margin-top: 24px;">
+            <div class="card" style="margin-bottom: 0;">
+                <div class="card-header">
+                    <h3 class="card-title"><span>🔐</span> Digital Signature Validation</h3>
+                    <span style="font-size: 12px; color: var(--text-muted);">PDF /Sig &amp; HMAC-SHA256</span>
+                </div>
+                <table>
+                    <tbody>
+                        <tr>
+                            <td style="color: var(--text-muted); font-weight: 500;">Embedded PDF Digital Signature</td>
+                            <td>
+                                {% if signature_summary and signature_summary.pdf_signed %}
+                                    <span style="color: var(--success); font-weight: 700;">✓ Present ({{ signature_summary.pdf_sig_count }} field(s))</span>
+                                {% else %}
+                                    <span style="color: var(--text-muted);">No embedded PDF cryptographic signature</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="color: var(--text-muted); font-weight: 500;">MediTrust Certificate Seal</td>
+                            <td>
+                                {% if signature_summary and signature_summary.certificate_valid is sameas true %}
+                                    <span style="color: var(--success); font-weight: 700;">✓ {{ signature_summary.certificate_status }}</span>
+                                {% elif signature_summary and signature_summary.certificate_valid is sameas false %}
+                                    <span style="color: var(--danger); font-weight: 700;">✗ {{ signature_summary.certificate_status }}</span>
+                                {% else %}
+                                    <span style="color: var(--text-muted);">{{ signature_summary.certificate_status if signature_summary else 'Not Issued' }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="color: var(--text-muted); font-weight: 500;">Full Stored SHA-256</td>
+                            <td style="font-family: monospace; font-size: 11px; word-break: break-all;">{{ document.sha256_hash }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card" style="margin-bottom: 0;">
+                <div class="card-header">
+                    <h3 class="card-title"><span>🧩</span> Copy-Paste &amp; Image Splicing Forensics</h3>
+                    <span style="font-size: 12px; color: var(--text-muted);">ORB Clone &amp; Noise/ELA Splice</span>
+                </div>
+                <table>
+                    <tbody>
+                        <tr>
+                            <td style="color: var(--text-muted); font-weight: 500;">Copy-Move Manipulation</td>
+                            <td>
+                                {% if image_forensics %}
+                                    {% if image_forensics.copy_move_detected %}
+                                        <span style="color: var(--danger); font-weight: 700;">⚠️ Detected ({{ image_forensics.copy_move_matches_count }} matched keypoints)</span>
+                                    {% else %}
+                                        <span style="color: var(--success); font-weight: 700;">✓ Clean (0 cloned clusters)</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span style="color: var(--text-muted);">Not yet scanned in Deep Image Forensics</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="color: var(--text-muted); font-weight: 500;">Image Splicing / Noise Variance</td>
+                            <td>
+                                {% if ela_forensics %}
+                                    <span style="font-weight: 600;">ELA Score {{ ela_forensics.anomaly_score }}/100 ({{ ela_forensics.tampered_regions_count }} splice block(s))</span>
+                                {% elif image_forensics %}
+                                    <span style="font-weight: 600;">Noise Score {{ image_forensics.noise_inconsistency_score }}/100</span>
+                                {% else %}
+                                    <span style="color: var(--text-muted);">{{ ela_records|length }} block ELA indicator(s)</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="color: var(--text-muted); font-weight: 500;">Original vs. Modified Diff</td>
+                            <td>
+                                {% if compare_candidates %}
+                                    <form method="GET" action="{{ url_for('tampering.compare_redirect') }}" style="display:flex; gap:6px; align-items:center;">
+                                        <input type="hidden" name="orig_doc_id" value="{{ document.document_id }}">
+                                        <select name="mod_doc_id" style="font-size:12px; padding:4px 8px; border:1px solid var(--border); border-radius:6px; max-width:210px;">
+                                            {% for cand in compare_candidates %}
+                                                <option value="{{ cand.document_id }}">#{{ cand.document_id }} — {{ cand.original_filename }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit" class="btn btn-outline" style="padding:4px 10px; font-size:12px;">Compare</button>
+                                    </form>
+                                {% else %}
+                                    <span style="color: var(--text-muted);">No other reports under this patient to diff.</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- DOCUMENT VERSION HISTORY -->
+        <div class="card" style="margin-top: 24px;">
+            <div class="card-header">
+                <h2 class="card-title"><span>🕒</span> Document Version &amp; Revision History</h2>
+                <span style="font-size: 12px; color: var(--text-muted);">{{ version_history|length }} event(s)</span>
+            </div>
+            {% if version_history %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Version / Ref</th>
+                            <th>Event</th>
+                            <th>Timestamp</th>
+                            <th>SHA-256 Prefix</th>
+                            <th>Risk Snapshot</th>
+                            <th>Change / Audit Summary</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for v in version_history %}
+                        <tr>
+                            <td><strong>{{ v.version_label }}</strong></td>
+                            <td><span class="badge-sev badge-sev-info">{{ v.event_type.replace('_', ' ') }}</span></td>
+                            <td style="font-size: 12px; color: var(--text-muted);">{{ v.timestamp }}</td>
+                            <td style="font-family: monospace; font-size: 11px;">{{ v.sha256_short }}...</td>
+                            <td style="font-size: 12px;">{{ (v.risk_level or 'low')|upper }} ({{ v.risk_score }}/100)</td>
+                            <td>
+                                {{ v.summary }}
+                                {% if v.related_doc_id and v.related_doc_id != document.document_id %}
+                                    <a href="{{ url_for('tampering.forensic_compare_view', orig_doc_id=v.related_doc_id, mod_doc_id=document.document_id) }}" style="color: var(--primary); font-weight: 600; margin-left: 6px;">Forensic Diff →</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p style="color: var(--text-muted); font-size: 13px;">No version history entries recorded yet.</p>
+            {% endif %}
+        </div>
+    </main>
+</body>
+</html>

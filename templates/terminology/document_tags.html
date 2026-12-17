@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Standardized Codes for Document #{{ document.document_id }} | MediTrust</title>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --loinc-blue: #2563eb;
+            --loinc-bg: #eff6ff;
+            --icd-green: #16a34a;
+            --icd-bg: #f0fdf4;
+            --rx-purple: #9333ea;
+            --rx-bg: #faf5ff;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f8fafc;
+            color: var(--text-dark);
+            line-height: 1.5;
+        }
+        .top-nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-dark);
+            text-decoration: none;
+        }
+        .brand-badge {
+            background: var(--primary);
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+        .nav-links { display: flex; gap: 16px; align-items: center; }
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 6px;
+        }
+        .nav-link:hover { background: var(--primary-light); color: var(--primary); }
+
+        .container { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
+        
+        .header-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .header-title { font-size: 24px; font-weight: 700; }
+        .header-subtitle { color: var(--text-muted); font-size: 14px; margin-top: 4px; }
+
+        .btn-action {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-action:hover { background: var(--primary-dark); }
+        .btn-secondary {
+            background: #fff;
+            color: var(--text-dark);
+            border: 1px solid var(--border);
+            padding: 9px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            text-decoration: none;
+        }
+
+        .meta-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 18px 24px;
+            margin-bottom: 24px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+        .meta-item-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; font-weight: 600; }
+        .meta-item-value { font-weight: 600; font-size: 15px; margin-top: 4px; word-break: break-all; }
+
+        .data-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .table-responsive { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+        th { background: #f8fafc; padding: 12px 16px; font-weight: 600; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+        td { padding: 14px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+
+        .badge-system {
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-block;
+        }
+        .badge-loinc { background: var(--loinc-bg); color: var(--loinc-blue); border: 1px solid #bfdbfe; }
+        .badge-icd10 { background: var(--icd-bg); color: var(--icd-green); border: 1px solid #bbf7d0; }
+        .badge-rxnorm { background: var(--rx-bg); color: var(--rx-purple); border: 1px solid #e9d5ff; }
+
+        .code-pill {
+            font-family: monospace;
+            font-weight: 700;
+            font-size: 13px;
+            background: #f1f5f9;
+            padding: 3px 6px;
+            border-radius: 4px;
+        }
+
+        .confidence-bar-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .confidence-bar {
+            width: 70px;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .confidence-fill {
+            height: 100%;
+            background: var(--primary);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="/" class="brand">
+            <div class="brand-badge">M</div>
+            <span>MediTrust Terminology Mapping</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/documents" class="nav-link">Documents</a>
+            <a href="/terminology" class="nav-link">Ontology Browser</a>
+            <a href="/risk/{{ document.document_id }}" class="nav-link">Risk Scorecard</a>
+            <a href="/auth/logout" class="nav-link">Logout</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="header-section">
+            <div>
+                <h1 class="header-title">Normalized Standard Codes</h1>
+                <p class="header-subtitle">Standardized clinical ontologies extracted from Document #{{ document.document_id }}</p>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <a href="/risk/{{ document.document_id }}" class="btn-secondary">View Risk Evaluation</a>
+                <form action="/terminology/tag/{{ document.document_id }}" method="POST" style="margin: 0;">
+                    <button type="submit" class="btn-action">Re-Scan Ontologies</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="meta-card">
+            <div>
+                <div class="meta-item-label">Document ID</div>
+                <div class="meta-item-value">#{{ document.document_id }}</div>
+            </div>
+            <div>
+                <div class="meta-item-label">Original Filename</div>
+                <div class="meta-item-value">{{ document.original_filename }}</div>
+            </div>
+            <div>
+                <div class="meta-item-label">Total Normalized Tags</div>
+                <div class="meta-item-value">{{ tags|length }} Standardized Concepts</div>
+            </div>
+        </div>
+
+        <div class="data-card">
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Ontology System</th>
+                            <th>Standard Code</th>
+                            <th>Extracted Source Text</th>
+                            <th>Canonical Description</th>
+                            <th>Concept Category</th>
+                            <th>Match Confidence</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if tags %}
+                            {% for t in tags %}
+                            <tr>
+                                <td>
+                                    {% if t.code_system == 'LOINC' %}
+                                        <span class="badge-system badge-loinc">LOINC</span>
+                                    {% elif t.code_system == 'ICD-10' %}
+                                        <span class="badge-system badge-icd10">ICD-10</span>
+                                    {% elif t.code_system == 'RxNorm' %}
+                                        <span class="badge-system badge-rxnorm">RxNorm</span>
+                                    {% else %}
+                                        <span class="badge-system">{{ t.code_system }}</span>
+                                    {% endif %}
+                                </td>
+                                <td><span class="code-pill">{{ t.code }}</span></td>
+                                <td><strong>{{ t.matched_text }}</strong></td>
+                                <td style="font-size: 13px; color: var(--text-muted);">{{ t.display_name }}</td>
+                                <td><span style="text-transform: capitalize; font-size: 13px;">{{ t.tag_type }}</span></td>
+                                <td>
+                                    <div class="confidence-bar-wrapper">
+                                        <div class="confidence-bar">
+                                            <div class="confidence-fill" style="width: {{ (t.match_confidence * 100)|round }}%;"></div>
+                                        </div>
+                                        <span style="font-size: 12px; font-weight: 600;">{{ (t.match_confidence * 100)|round }}%</span>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                                    No standardized terminology concepts have been mapped for this document yet. Click "Re-Scan Ontologies" to extract.
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

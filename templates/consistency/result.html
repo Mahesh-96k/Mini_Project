@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consistency Audit #{{ record.check_id }} | MediTrust</title>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --info: #2563eb;
+            --info-bg: #eff6ff;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f8fafc;
+            color: var(--text-dark);
+            line-height: 1.5;
+        }
+        .top-nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-dark);
+            text-decoration: none;
+        }
+        .brand-badge {
+            background: var(--primary);
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+        .nav-links { display: flex; gap: 16px; align-items: center; }
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 6px;
+        }
+        .nav-link:hover, .nav-link.active { color: var(--primary); background: var(--primary-light); }
+        .container {
+            max-width: 1180px;
+            margin: 28px auto 60px;
+            padding: 0 24px;
+        }
+        .breadcrumbs { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+        .breadcrumbs a { color: var(--primary); text-decoration: none; font-weight: 600; }
+
+        .score-banner {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .score-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-size: 24px;
+            font-weight: 800;
+            color: #fff;
+        }
+        .score-consistent { background: var(--success); }
+        .score-minor { background: var(--warning); }
+        .score-flagged { background: var(--danger); }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+        .status-consistent { background: var(--success-bg); color: var(--success); border: 1px solid #bbf7d0; }
+        .status-minor_discrepancy { background: var(--warning-bg); color: var(--warning); border: 1px solid #fde68a; }
+        .status-flagged { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+        @media (max-width: 800px) {
+            .grid-2 { grid-template-columns: 1fr; }
+        }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .card-title {
+            font-size: 16px;
+            font-weight: 700;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .meta-line {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            padding: 6px 0;
+            border-bottom: 1px dashed #f1f5f9;
+        }
+        .meta-line:last-child { border-bottom: none; }
+        .tag-pill {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .tag-matched { background: var(--success-bg); color: var(--success); }
+        .tag-missing { background: var(--danger-bg); color: var(--danger); }
+        .tag-unprescribed { background: #fef3c7; color: #92400e; }
+
+        .finding-item {
+            background: #fff;
+            border-left: 4px solid var(--primary);
+            border-radius: 4px;
+            padding: 10px 14px;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+        .finding-item.critical { border-left-color: var(--danger); background: #fffdfd; }
+        .finding-item.warning { border-left-color: var(--warning); background: #fffefb; }
+        .finding-item.info { border-left-color: var(--info); }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="/" class="brand">
+            <div class="brand-badge">Rx</div>
+            <span>MediTrust Consistency Engine</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/consistency" class="nav-link">New Check</a>
+            <a href="/patients" class="nav-link">Patients</a>
+            <a href="/cases" class="nav-link">Cases</a>
+            <a href="/auth/logout" class="nav-link">Sign Out</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div class="breadcrumbs">
+            <a href="/consistency">&larr; Back to Selection</a> &nbsp;/&nbsp; Consistency Audit Cockpit #{{ record.check_id }}
+        </div>
+
+        <div class="score-banner">
+            <div style="display: flex; align-items: center; gap: 20px;">
+                <div class="score-circle {% if record.consistency_score >= 85 %}score-consistent{% elif record.consistency_score >= 60 %}score-minor{% else %}score-flagged{% endif %}">
+                    {{ record.consistency_score | round(0) | int }}%
+                </div>
+                <div>
+                    <h1 style="font-size: 22px; font-weight: 800;">Prescription Reconciliation Result</h1>
+                    <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+                        Audited on {{ record.checked_at.strftime('%Y-%m-%d %H:%M:%S') }} UTC &bull;
+                        Prescription #{{ record.prescription_doc_id }} vs Report #{{ record.clinical_doc_id }}
+                    </div>
+                </div>
+            </div>
+            <div>
+                <span class="status-badge status-{{ record.consistency_status }}">
+                    Status: {{ record.consistency_status.replace('_', ' ') }}
+                </span>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <!-- Patient Match Validation -->
+            <div class="card">
+                <div class="card-title">
+                    <span>Patient Identity Verification</span>
+                    <span class="tag-pill {% if record.patient_match_status == 'matched' %}tag-matched{% else %}tag-missing{% endif %}">
+                        {{ record.patient_match_status | upper }} ({{ record.patient_similarity_pct | round(1) }}%)
+                    </span>
+                </div>
+                <div class="meta-line">
+                    <span style="color: var(--text-muted);">Prescription Patient Name:</span>
+                    <strong>{{ record.prescription_doc.original_filename }}</strong>
+                </div>
+                <div class="meta-line">
+                    <span style="color: var(--text-muted);">Clinical Report Patient Name:</span>
+                    <strong>{{ record.clinical_doc.original_filename }}</strong>
+                </div>
+                <div class="meta-line">
+                    <span style="color: var(--text-muted);">Profile Global PID:</span>
+                    <code>{{ record.patient.global_pid if record.patient else 'N/A' }}</code>
+                </div>
+            </div>
+
+            <!-- Timeline Chronology Validation -->
+            <div class="card">
+                <div class="card-title">
+                    <span>Chronological Timeline Audit</span>
+                    <span class="tag-pill {% if record.timeline_status == 'valid' %}tag-matched{% else %}tag-missing{% endif %}">
+                        {{ record.timeline_status | upper }}
+                    </span>
+                </div>
+                <div class="meta-line">
+                    <span style="color: var(--text-muted);">Prescription Upload:</span>
+                    <strong>{{ record.prescription_doc.upload_timestamp.strftime('%Y-%m-%d') if record.prescription_doc.upload_timestamp else 'N/A' }}</strong>
+                </div>
+                <div class="meta-line">
+                    <span style="color: var(--text-muted);">Diagnostic Report Upload:</span>
+                    <strong>{{ record.clinical_doc.upload_timestamp.strftime('%Y-%m-%d') if record.clinical_doc.upload_timestamp else 'N/A' }}</strong>
+                </div>
+                <div class="meta-line">
+                    <span style="color: var(--text-muted);">Timeline Delta:</span>
+                    <strong>{{ record.days_difference }} Day(s)</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ordered vs Completed Tests Matrix -->
+        <div class="card" style="margin-bottom: 24px;">
+            <div class="card-title">
+                <span>Requested vs Completed Diagnostic Tests</span>
+                <span style="font-size: 13px; color: var(--text-muted);">
+                    Ordered: {{ record.tests_requested_count }} &bull; Completed: {{ record.tests_completed_count }} &bull; Reconciled: {{ record.tests_matched_count }}
+                </span>
+            </div>
+
+            <div style="font-size: 13px; line-height: 1.8;">
+                <div style="margin-bottom: 10px;">
+                    <strong style="color: var(--success);">&#10003; Reconciled Tests (Prescribed & Performed):</strong>
+                    <div style="margin-top: 4px;">
+                        {% if record.tests_matched_count > 0 %}
+                            <span class="tag-pill tag-matched">Matches confirmed across documents</span>
+                        {% else %}
+                            <span style="color: var(--text-muted);">None directly matched by canonical identifier.</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Doctor Details, Medicine Extraction & Document Authenticity -->
+        {% if rx_details is defined and authenticity is defined %}
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title">
+                    <span>Prescriber &amp; Medicine Extraction</span>
+                    <span class="tag-pill {% if rx_details.date_validation_status == 'future_dated' %}tag-missing{% else %}tag-matched{% endif %}">
+                        Date: {{ rx_details.date_str }} ({{ rx_details.date_validation_status.replace('_', ' ')|title }})
+                    </span>
+                </div>
+                <div class="meta-line">
+                    <span style="color: var(--text-muted);">Prescribing Doctor:</span>
+                    <strong>{{ rx_details.doctor }}{% if rx_details.doctor_reg_no %} ({{ rx_details.doctor_reg_no }}){% endif %}</strong>
+                </div>
+                <div class="meta-line">
+                    <span style="color: var(--text-muted);">Clinic / Hospital:</span>
+                    <strong>{{ rx_details.clinic_name }}</strong>
+                </div>
+                <div class="meta-line">
+                    <span style="color: var(--text-muted);">Extracted Medicines ({{ rx_details.medicines|length }}):</span>
+                    <strong>{{ rx_details.medicines | join(', ') if rx_details.medicines else 'None explicitly listed' }}</strong>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span>Prescription Authenticity Checks</span>
+                    <span class="tag-pill {% if authenticity.status == 'authentic' %}tag-matched{% elif authenticity.status == 'review_required' %}tag-unprescribed{% else %}tag-missing{% endif %}">
+                        {{ authenticity.status.replace('_', ' ') | upper }}
+                    </span>
+                </div>
+                {% for chk in authenticity.checks %}
+                <div class="meta-line">
+                    <span style="color: var(--text-muted);">{{ chk.name }}:</span>
+                    <strong style="{% if not chk.passed %}color: var(--danger);{% endif %}">
+                        {{ '✓ ' if chk.passed else '✗ ' }}{{ chk.detail }}
+                    </strong>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Discrepancies and Evidence Findings -->
+        <div class="card">
+            <div class="card-title">
+                <span>Consistency Analysis Findings ({{ findings | length }})</span>
+            </div>
+            {% if findings %}
+                {% for f in findings %}
+                <div class="finding-item {{ f.severity }}">
+                    <div style="display: flex; justify-content: space-between; font-weight: 700;">
+                        <span><code>{{ f.code }}</code></span>
+                        <span style="text-transform: uppercase; font-size: 11px;">{{ f.severity }}</span>
+                    </div>
+                    <div style="margin-top: 4px; color: var(--text-dark);">{{ f.message }}</div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div style="padding: 12px 0; color: var(--success); font-size: 13px;">
+                    &#10003; Perfect consistency. Prescription doctor orders, patient identity, and test completions align without discrepancy.
+                </div>
+            {% endif %}
+        </div>
+    </main>
+</body>
+</html>

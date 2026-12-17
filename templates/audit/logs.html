@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Audit Trail Explorer | MediTrust</title>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f8fafc;
+            color: var(--text-dark);
+            line-height: 1.5;
+        }
+        .top-nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-dark);
+            text-decoration: none;
+        }
+        .brand-badge {
+            background: var(--primary);
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+        .nav-links { display: flex; gap: 16px; align-items: center; }
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 6px;
+        }
+        .nav-link:hover, .nav-link.active { color: var(--primary); background: var(--primary-light); }
+        .container {
+            max-width: 1240px;
+            margin: 28px auto 60px;
+            padding: 0 24px;
+        }
+        .page-header {
+            margin-bottom: 24px;
+        }
+        .page-title { font-size: 24px; font-weight: 800; }
+        .page-subtitle { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+
+        .filter-panel {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            align-items: flex-end;
+        }
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+        .form-control {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        .btn-filter {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            padding: 9px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-reset {
+            background: #f1f5f9;
+            color: var(--text-dark);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 16px;
+            font-size: 13px;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .table-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th {
+            background: #f8fafc;
+            color: var(--text-muted);
+            text-align: left;
+            padding: 12px 16px;
+            font-weight: 600;
+            font-size: 11px;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+        }
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #fdfefe; }
+
+        .badge-action {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            background: #f1f5f9;
+            color: #334155;
+            font-family: monospace;
+        }
+        .pagination {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 16px 20px;
+            background: #f8fafc;
+            border-top: 1px solid var(--border);
+        }
+        .page-item {
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            background: #fff;
+            color: var(--text-dark);
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        .page-item.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="/" class="brand">
+            <div class="brand-badge">M</div>
+            <span>MediTrust System Administration</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/cases" class="nav-link">Case Queue</a>
+            <a href="/cases/history" class="nav-link">Verification History</a>
+            <a href="/audit/logs" class="nav-link active">Audit Trail</a>
+            <a href="/auth/login-activity" class="nav-link">Login Security</a>
+            <a href="/notifications" class="nav-link">Notifications</a>
+            <a href="/auth/logout" class="nav-link">Sign Out</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div class="page-header">
+            <h1 class="page-title">Enterprise Audit Trail Explorer</h1>
+            <p class="page-subtitle">Immutable access and activity log tracking user authentications, document modifications, and review decisions</p>
+        </div>
+
+        <section class="filter-panel">
+            <form method="GET" action="/audit/logs" class="filter-grid">
+                <div>
+                    <label class="form-label">Action Type</label>
+                    <select name="action" class="form-control">
+                        <option value="">All Actions</option>
+                        {% for a in distinct_actions %}
+                        <option value="{{ a }}" {% if action_type == a %}selected{% endif %}>{{ a }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">User</label>
+                    <select name="user_id" class="form-control">
+                        <option value="">All Users</option>
+                        {% for u in users_list %}
+                        <option value="{{ u.user_id }}" {% if user_id == u.user_id %}selected{% endif %}>{{ u.username }} ({{ u.role }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Date From</label>
+                    <input type="date" name="date_from" class="form-control" value="{{ date_from_raw }}">
+                </div>
+                <div>
+                    <label class="form-label">Date To</label>
+                    <input type="date" name="date_to" class="form-control" value="{{ date_to_raw }}">
+                </div>
+                <div>
+                    <label class="form-label">Keyword Search</label>
+                    <input type="text" name="q" class="form-control" placeholder="Search details..." value="{{ keyword }}">
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button type="submit" class="btn-filter">Apply Filters</button>
+                    <a href="/audit/logs" class="btn-reset">Reset</a>
+                </div>
+            </form>
+        </section>
+
+        <section class="table-card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Log ID</th>
+                        <th>Timestamp (UTC)</th>
+                        <th>User Account</th>
+                        <th>Action Type</th>
+                        <th>Activity Details</th>
+                        <th>IP Address</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if logs %}
+                        {% for log in logs %}
+                        <tr>
+                            <td><strong>#{{ log.log_id }}</strong></td>
+                            <td style="color: var(--text-muted); font-size: 12px; white-space: nowrap;">
+                                {{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}
+                            </td>
+                            <td>
+                                {% if log.user %}
+                                    <strong>{{ log.user.username }}</strong>
+                                    <div style="font-size: 11px; color: var(--text-muted);">{{ log.user.role }}</div>
+                                {% else %}
+                                    <span style="color: var(--text-muted);">System / Anonymous</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge-action">{{ log.action_type }}</span>
+                            </td>
+                            <td>
+                                <div>{{ log.details or '&mdash;' }}</div>
+                            </td>
+                            <td style="font-family: monospace; font-size: 12px; color: var(--text-muted);">
+                                {{ log.ip_address or '127.0.0.1' }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 48px; color: var(--text-muted);">
+                                No audit records match the selected filter criteria.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+
+            {% if pagination and pagination.pages > 1 %}
+            <div class="pagination">
+                {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if page_num %}
+                        {% if page_num == pagination.page %}
+                            <span class="page-item active">{{ page_num }}</span>
+                        {% else %}
+                            <a href="/audit/logs?page={{ page_num }}&action={{ action_type }}&user_id={{ user_id or '' }}&date_from={{ date_from_raw }}&date_to={{ date_to_raw }}&q={{ keyword }}" class="page-item">{{ page_num }}</a>
+                        {% endif %}
+                    {% else %}
+                        <span class="page-item" style="border: none;">...</span>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>

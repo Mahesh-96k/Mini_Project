@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor & Hospital Registry Audit: Doc #{{ doc.document_id }} | MediTrust</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --card-bg: #ffffff;
+            --border: #e2e8f0;
+        }
+        body {
+            background-color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #0f172a;
+        }
+        .navbar-custom {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+        }
+        .card-custom {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+            margin-bottom: 24px;
+        }
+        .badge-verified { background-color: #10b981; color: #fff; }
+        .badge-suspended { background-color: #f59e0b; color: #fff; }
+        .badge-blacklisted { background-color: #ef4444; color: #fff; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-custom">
+        <div class="container-fluid d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-3">
+                <a href="{{ url_for('registry.dashboard') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Registry Dashboard</a>
+                <h5 class="mb-0 fw-bold text-dark"><i class="bi bi-shield-check text-success me-2"></i> Registry Verification: Doc #{{ doc.document_id }}</h5>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <a href="{{ url_for('document.view_extraction', doc_id=doc.document_id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-medical"></i> View Document</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-4">
+        <!-- Top Status Banner -->
+        <div class="card-custom">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-bold mb-1">National Registry Verification Summary</h5>
+                    <p class="text-muted mb-0">Document: <span class="fw-semibold">{{ doc.original_filename }}</span> | Patient ID: #{{ doc.patient_id }}</p>
+                </div>
+                <div>
+                    {% if audit and audit.fraud_risk_score >= 50 %}
+                        <span class="badge bg-danger fs-5 px-3 py-2"><i class="bi bi-shield-x"></i> High Fraud Risk (Score: {{ audit.fraud_risk_score|round(1) }})</span>
+                    {% elif audit and audit.fraud_risk_score >= 20 %}
+                        <span class="badge bg-warning text-dark fs-5 px-3 py-2"><i class="bi bi-exclamation-triangle"></i> Moderate Risk (Score: {{ audit.fraud_risk_score|round(1) }})</span>
+                    {% else %}
+                        <span class="badge bg-success fs-5 px-3 py-2"><i class="bi bi-shield-check"></i> Clean Verification (Score: {{ audit.fraud_risk_score|round(1) if audit else 0.0 }})</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="alert alert-secondary mb-0">
+                <strong>Audit Notes:</strong> {{ audit.verification_notes if audit else 'Registry verification not executed yet.' }}
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Doctor Verification Card -->
+            <div class="col-md-6">
+                <div class="card-custom h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold text-primary mb-0"><i class="bi bi-person-badge"></i> Attending Doctor Verification</h6>
+                        {% if audit %}
+                            {% if audit.doctor_status == 'VERIFIED' %}
+                                <span class="badge badge-verified fs-6">VERIFIED</span>
+                            {% elif audit.doctor_status in ['SUSPENDED', 'MISMATCH'] %}
+                                <span class="badge badge-blacklisted fs-6">{{ audit.doctor_status }}</span>
+                            {% else %}
+                                <span class="badge bg-secondary fs-6">{{ audit.doctor_status }}</span>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+
+                    <div class="p-3 bg-light rounded-3 mb-3">
+                        <small class="text-muted d-block">Extracted Doctor Name</small>
+                        <span class="fs-5 fw-semibold">{{ audit.doctor_name_extracted if audit and audit.doctor_name_extracted else 'None Extracted' }}</span>
+                    </div>
+
+                    <div class="p-3 bg-light rounded-3 mb-3">
+                        <small class="text-muted d-block">Extracted Medical Council Reg Number</small>
+                        <span class="font-monospace fs-6 fw-bold">{{ audit.doctor_reg_extracted if audit and audit.doctor_reg_extracted else 'None Extracted' }}</span>
+                    </div>
+
+                    <div class="border-top pt-3 text-muted">
+                        <small><i class="bi bi-info-circle"></i> Checks validity against National Medical Commission (NMC) & State Medical Councils (SMC). Unregistered or suspended practitioners trigger automated fraud escalation.</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hospital Facility Card -->
+            <div class="col-md-6">
+                <div class="card-custom h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold text-info mb-0"><i class="bi bi-hospital"></i> Healthcare Facility / Lab Verification</h6>
+                        {% if audit %}
+                            {% if audit.hospital_status in ['VERIFIED', 'Empanelled', 'Active'] %}
+                                <span class="badge badge-verified fs-6">VERIFIED</span>
+                            {% elif audit.hospital_status in ['BLACKLISTED', 'SUSPENDED'] %}
+                                <span class="badge badge-blacklisted fs-6">{{ audit.hospital_status }}</span>
+                            {% else %}
+                                <span class="badge bg-secondary fs-6">{{ audit.hospital_status }}</span>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+
+                    <div class="p-3 bg-light rounded-3 mb-3">
+                        <small class="text-muted d-block">Extracted Facility Name</small>
+                        <span class="fs-5 fw-semibold">{{ audit.hospital_name_extracted if audit and audit.hospital_name_extracted else 'None Extracted' }}</span>
+                    </div>
+
+                    <div class="p-3 bg-light rounded-3 mb-3">
+                        <small class="text-muted d-block">Extracted ROHINI Registry ID</small>
+                        <span class="font-monospace fs-6 fw-bold">{{ audit.rohini_id_extracted if audit and audit.rohini_id_extracted else 'None Extracted' }}</span>
+                    </div>
+
+                    <div class="border-top pt-3 text-muted">
+                        <small><i class="bi bi-info-circle"></i> Checks hospital empanelment, blacklists, and NABH/NABL accreditation via Insurance Information Bureau (IIB) ROHINI registry.</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-4">
+            <form action="{{ url_for('registry.verify_document', doc_id=doc.document_id) }}" method="POST" class="d-inline">
+                <button type="submit" class="btn btn-primary px-4"><i class="bi bi-arrow-repeat"></i> Re-Run Registry Cross-Verification</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

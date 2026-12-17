@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forensic Document Comparison #{{ orig_doc.document_id }} vs #{{ mod_doc.document_id }} | MediTrust</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; }
+        .container { max-width: 1200px; margin: 24px auto 60px; padding: 0 24px; }
+        .top-nav { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 14px 28px; display: flex; justify-content: space-between; align-items: center; }
+        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+        th { background: #f8fafc; color: #475569; font-weight: 600; }
+        .diff-box { background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 10px; font-family: monospace; font-size: 12px; overflow-x: auto; white-space: pre-wrap; max-height: 360px; }
+        .badge-ok { background: #dcfce7; color: #166534; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 700; }
+        .badge-warn { background: #fef3c7; color: #92400e; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 700; }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="{{ url_for('tampering.view_tampering_report', doc_id=mod_doc.document_id) }}" style="text-decoration:none; color:#087E75; font-weight:700;">
+            &larr; Back to Forensic Report #{{ mod_doc.document_id }}
+        </a>
+        <div style="font-size:13px; color:#64748b;">
+            Original #{{ orig_doc.document_id }} vs Modified #{{ mod_doc.document_id }}
+        </div>
+    </header>
+
+    <main class="container">
+        <h1 style="font-size:24px; margin-bottom:6px;">Original vs. Modified Forensic Comparison</h1>
+        <p style="color:#64748b; font-size:13.5px; margin-top:0; margin-bottom:20px;">
+            Byte-level hash integrity, visual layout distance, metadata changes, extracted value alterations, and raw OCR text diff.
+        </p>
+
+        <div class="card">
+            <h2 style="font-size:16px; margin-top:0;">Cryptographic &amp; Structural Summary</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Property</th>
+                        <th>Original (Doc #{{ comparison.original.document_id }})</th>
+                        <th>Compared / Modified (Doc #{{ comparison.modified.document_id }})</th>
+                        <th>Delta / Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Filename</strong></td>
+                        <td>{{ comparison.original.filename }}</td>
+                        <td>{{ comparison.modified.filename }}</td>
+                        <td>{{ comparison.added_lines_count }} added / {{ comparison.removed_lines_count }} removed lines</td>
+                    </tr>
+                    <tr>
+                        <td><strong>SHA-256 Hash</strong></td>
+                        <td style="font-family:monospace; font-size:11px;">{{ comparison.original.sha256_hash[:24] }}...</td>
+                        <td style="font-family:monospace; font-size:11px;">{{ comparison.modified.sha256_hash[:24] }}...</td>
+                        <td>
+                            {% if comparison.sha256_identical %}
+                                <span class="badge-ok">Byte-Identical</span>
+                            {% else %}
+                                <span class="badge-warn">Modified Bytes</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Visual pHash Similarity</strong></td>
+                        <td style="font-family:monospace;">{{ comparison.original.phash or 'N/A' }}</td>
+                        <td style="font-family:monospace;">{{ comparison.modified.phash or 'N/A' }}</td>
+                        <td>
+                            {% if comparison.phash_similarity_pct is not none %}
+                                {{ comparison.phash_similarity_pct }}% (Hamming dist {{ comparison.phash_hamming_distance }})
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>File Size &amp; Risk Score</strong></td>
+                        <td>{{ comparison.original.file_size_bytes }} B · Risk {{ comparison.original.tamper_risk_score }}/100</td>
+                        <td>{{ comparison.modified.file_size_bytes }} B · Risk {{ comparison.modified.tamper_risk_score }}/100</td>
+                        <td>Size Δ {{ comparison.file_size_delta }} B · Risk Δ {{ comparison.tamper_score_delta }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        {% if comparison.metadata_diffs %}
+        <div class="card">
+            <h2 style="font-size:16px; margin-top:0;">PDF / Provenance Metadata Comparison</h2>
+            <table>
+                <thead>
+                    <tr><th>Key</th><th>Original</th><th>Modified</th><th>Changed?</th></tr>
+                </thead>
+                <tbody>
+                    {% for md in comparison.metadata_diffs %}
+                    <tr>
+                        <td><strong>{{ md.key }}</strong></td>
+                        <td>{{ md.original }}</td>
+                        <td>{{ md.modified }}</td>
+                        <td>{% if md.changed %}<span class="badge-warn">Changed</span>{% else %}<span class="badge-ok">Match</span>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <div class="card">
+            <h2 style="font-size:16px; margin-top:0;">Extracted Field Differences ({{ comparison.field_diffs|length }})</h2>
+            {% if comparison.field_diffs %}
+            <table>
+                <thead><tr><th>Field</th><th>Original Value</th><th>Modified Value</th></tr></thead>
+                <tbody>
+                    {% for fd in comparison.field_diffs %}
+                    <tr>
+                        <td><strong>{{ fd.field }}</strong></td>
+                        <td>{{ fd.original_value }}</td>
+                        <td style="color:#dc2626; font-weight:600;">{{ fd.modified_value }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p style="color:#64748b; font-size:13px;">No extracted clinical or administrative field differences found.</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h2 style="font-size:16px; margin-top:0;">Line-by-Line Extracted Text Diff</h2>
+            {% if comparison.text_diff %}
+                <div class="diff-box">{{ comparison.text_diff | join('\n') }}</div>
+            {% else %}
+                <p style="color:#64748b; font-size:13px;">No extracted text line differences detected.</p>
+            {% endif %}
+        </div>
+    </main>
+</body>
+</html>

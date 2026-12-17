@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Directory | MediTrust</title>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f8fafc;
+            color: var(--text-dark);
+            line-height: 1.5;
+        }
+        .top-nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-dark);
+            text-decoration: none;
+        }
+        .brand-badge {
+            background: var(--primary);
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+        .nav-links { display: flex; gap: 16px; align-items: center; }
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 6px;
+        }
+        .nav-link:hover, .nav-link.active { color: var(--primary); background: var(--primary-light); }
+        .container {
+            max-width: 1150px;
+            margin: 28px auto 60px;
+            padding: 0 24px;
+        }
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .page-title { font-size: 24px; font-weight: 800; }
+        .page-subtitle { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+
+        .search-panel {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .search-input {
+            width: 320px;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        .btn-search {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .table-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th {
+            background: #f8fafc;
+            color: var(--text-muted);
+            text-align: left;
+            padding: 12px 16px;
+            font-weight: 600;
+            font-size: 11px;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+        }
+        td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #fdfefe; }
+        .btn-link {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .btn-link:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="/" class="brand">
+            <div class="brand-badge">M</div>
+            <span>MediTrust Clinical Registry</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/patients" class="nav-link active">Patient Directory</a>
+            <a href="/cases" class="nav-link">Case Queue</a>
+            <a href="/notifications" class="nav-link">Notifications</a>
+            <a href="/auth/logout" class="nav-link">Sign Out</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Patient Directory & Clinical Registry</h1>
+                <p class="page-subtitle">Search and inspect longitudinal health records across patient profiles</p>
+            </div>
+            <div>
+                <a href="/documents/upload" style="background: var(--primary); color: #fff; padding: 8px 16px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 600;">+ Register Document</a>
+            </div>
+        </div>
+
+        <section class="search-panel">
+            <form method="GET" action="/patients" style="display: flex; gap: 10px;">
+                <input type="text" name="q" class="search-input" placeholder="Search by patient name or Global PID..." value="{{ search_query }}">
+                <button type="submit" class="btn-search">Search</button>
+            </form>
+            <div style="font-size: 13px; color: var(--text-muted);">
+                Total Patients on File: <strong>{{ pagination.total if pagination else patients | length }}</strong>
+            </div>
+        </section>
+
+        <section class="table-card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Patient ID</th>
+                        <th>Global PID</th>
+                        <th>Full Name</th>
+                        <th>Gender / DOB</th>
+                        <th>Blood Group</th>
+                        <th>Total Documents</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if patients %}
+                        {% for p in patients %}
+                        <tr>
+                            <td><strong>#{{ p.patient_id }}</strong></td>
+                            <td><code>{{ p.global_pid }}</code></td>
+                            <td><strong>{{ p.full_name }}</strong></td>
+                            <td>{{ p.gender or 'N/A' }} / {{ p.date_of_birth.strftime('%Y-%m-%d') if p.date_of_birth else 'N/A' }}</td>
+                            <td><strong>{{ p.blood_group or '&mdash;' }}</strong></td>
+                            <td>{{ p.documents.count() }} Document(s)</td>
+                            <td style="display: flex; gap: 12px;">
+                                <a href="/patients/{{ p.patient_id }}/timeline" class="btn-link">View Timeline &rarr;</a>
+                                <a href="/patients/{{ p.patient_id }}/trends" class="btn-link" style="color: #4338ca;">Biomarker Trends &rarr;</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 48px; color: var(--text-muted);">
+                                No patient records found matching search query.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </section>
+    </main>
+</body>
+</html>

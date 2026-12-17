@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Authentication Tokens | MediTrust Security</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 28px; }
+        .container { max-width: 960px; margin: 0 auto; }
+        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; margin-bottom: 20px; }
+        .btn { padding: 8px 16px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-weight: 600; text-decoration: none; color: #0f172a; }
+        .btn-primary { background: #087E75; color: #fff; border-color: #087E75; }
+        .btn-danger { background: #dc2626; color: #fff; border-color: #dc2626; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e2e8f0; }
+        .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+        code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <div>
+            <h1 style="margin:0;">Secure API Authentication Tokens</h1>
+            <p style="color:#64748b; margin:4px 0 0;">Manage SHA-256 hashed Bearer &amp; X-API-Key credentials for automated integrations.</p>
+        </div>
+        <a href="/auth/dashboard" class="btn">&larr; Back to Dashboard</a>
+    </div>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for m in messages %}<div class="alert">{{ m }}</div>{% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% if new_raw_token %}
+    <div class="alert">
+        <strong>New API Token Issued (copy now):</strong><br>
+        <code>{{ new_raw_token }}</code>
+    </div>
+    {% endif %}
+
+    <div class="card">
+        <h3 style="margin-top:0;">Issue New API Token</h3>
+        <form method="POST" action="{{ url_for('auth.create_api_token_route') }}" style="display:flex; gap:12px; flex-wrap:wrap; align-items:end;">
+            <div>
+                <label style="display:block; font-size:12px; font-weight:600;">Token Name</label>
+                <input type="text" name="token_name" value="Lab LIS Connector" required style="padding:8px; border:1px solid #cbd5e1; border-radius:6px;">
+            </div>
+            <div>
+                <label style="display:block; font-size:12px; font-weight:600;">Scopes</label>
+                <input type="text" name="scopes" value="read,verify" required style="padding:8px; border:1px solid #cbd5e1; border-radius:6px;">
+            </div>
+            <div>
+                <label style="display:block; font-size:12px; font-weight:600;">Expires (Days)</label>
+                <input type="number" name="expires_days" value="90" min="1" max="365" style="padding:8px; border:1px solid #cbd5e1; border-radius:6px; width:90px;">
+            </div>
+            <button type="submit" class="btn btn-primary">Generate Token</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0;">Issued API Tokens ({{ tokens|length }})</h3>
+        <table>
+            <thead>
+                <tr><th>Name</th><th>Prefix</th><th>Scopes</th><th>Status</th><th>Expires</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+                {% for t in tokens %}
+                <tr>
+                    <td>{{ t.token_name }}</td>
+                    <td><code>{{ t.token_prefix }}...</code></td>
+                    <td>{{ t.scopes|join(', ') }}</td>
+                    <td>{{ 'Active' if t.is_active else 'Revoked' }}</td>
+                    <td>{{ t.expires_at or 'Never' }}</td>
+                    <td>
+                        {% if t.is_active %}
+                        <form method="POST" action="{{ url_for('auth.revoke_api_token_route', token_id=t.token_id) }}">
+                            <button type="submit" class="btn btn-danger">Revoke</button>
+                        </form>
+                        {% else %}
+                        <span style="color:#64748b;">Revoked</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" style="color:#64748b;">No API tokens issued yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>

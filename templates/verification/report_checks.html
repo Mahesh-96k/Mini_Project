@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical Report Verification #{{ doc.document_id }} | MediTrust</title>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --success: #16a34a;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f8fafc; color: var(--text-dark); line-height: 1.5; }
+        .top-nav { background: #fff; border-bottom: 1px solid var(--border); padding: 14px 28px; display: flex; justify-content: space-between; align-items: center; }
+        .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--text-dark); text-decoration: none; }
+        .brand-badge { background: var(--primary); color: #fff; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; }
+        .container { max-width: 1120px; margin: 28px auto 60px; padding: 0 20px; }
+        .hero-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 24px; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+        .stat-pill { display: inline-block; padding: 4px 12px; border-radius: 16px; font-size: 12px; font-weight: 700; margin-right: 6px; }
+        .status-passed { background: #dcfce7; color: #166534; }
+        .status-warning { background: #fef3c7; color: #92400e; }
+        .status-failed { background: #fee2e2; color: #991b1b; }
+        .checks-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; }
+        .check-card { background: #fff; border: 1px solid var(--border); border-left: 5px solid var(--primary); border-radius: 10px; padding: 16px 18px; }
+        .check-card.passed { border-left-color: var(--success); }
+        .check-card.warning { border-left-color: var(--warning); }
+        .check-card.failed { border-left-color: var(--danger); }
+        .check-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .check-title { font-size: 14px; font-weight: 750; color: var(--text-dark); }
+        .check-summary { font-size: 13px; color: #334155; }
+        .check-details { margin-top: 8px; padding-left: 16px; font-size: 12px; color: var(--text-muted); }
+        .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid var(--border); background: #fff; color: var(--text-dark); }
+        .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="/" class="brand">
+            <span class="brand-badge">M</span>
+            <span>MediTrust | Medical Report Verification</span>
+        </a>
+        <div style="display: flex; gap: 12px; align-items: center;">
+            <a href="{{ url_for('document.view_extraction', doc_id=doc.document_id) }}" class="btn">&larr; OCR Extraction</a>
+            {% if qr_url %}
+                <a href="{{ qr_url }}" class="btn">QR & Digital Seal</a>
+            {% endif %}
+            {% if registry_url %}
+                <a href="{{ registry_url }}" class="btn">Trusted Issuer Registry</a>
+            {% endif %}
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="hero-card">
+            <div>
+                <div style="font-size: 11px; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 0.7px;">
+                    15-Point Automated Verification Suite
+                </div>
+                <h1 style="font-size: 22px; margin: 4px 0;">Doc #{{ doc.document_id }} &middot; {{ doc.original_filename }}</h1>
+                <div style="margin-top: 8px;">
+                    <span class="stat-pill status-passed">{{ verification_report.passed_count }} Passed</span>
+                    <span class="stat-pill status-warning">{{ verification_report.warning_count }} Warnings</span>
+                    <span class="stat-pill status-failed">{{ verification_report.failed_count }} Failed</span>
+                </div>
+            </div>
+            <div style="text-align: right;">
+                <div style="font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Verification Readiness</div>
+                <div style="font-size: 28px; font-weight: 800; color: var(--primary);">{{ verification_report.verification_score_pct }}%</div>
+                <span class="stat-pill {% if verification_report.overall_status == 'VERIFIED' %}status-passed{% elif verification_report.overall_status == 'FAILED' %}status-failed{% else %}status-warning{% endif %}">
+                    {{ verification_report.overall_status }}
+                </span>
+            </div>
+        </div>
+
+        <div class="checks-grid">
+            {% for chk in verification_report.checks %}
+            <div class="check-card {{ chk.status }}">
+                <div class="check-top">
+                    <div class="check-title">{{ loop.index }}. {{ chk.title }}</div>
+                    <span class="stat-pill status-{{ chk.status }}">{{ chk.status|upper }}</span>
+                </div>
+                <div class="check-summary">{{ chk.summary }}</div>
+                {% if chk.details %}
+                <ul class="check-details">
+                    {% for det in chk.details %}
+                        {% if det %}<li>{{ det }}</li>{% endif %}
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </main>
+</body>
+</html>

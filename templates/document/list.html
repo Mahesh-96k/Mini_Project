@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Repository | MediTrust</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .repo-container { max-width: 1160px; margin: 30px auto; padding: 0 20px; }
+        .table-wrap { background: white; border-radius: 12px; border: 1px solid #e2e8f0; overflow-x: auto; box-shadow: 0 4px 12px rgba(0,0,0,0.04); margin-top: 18px; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+        th { background: #f8fafc; padding: 12px 16px; font-weight: 600; color: #475569; border-bottom: 1px solid #e2e8f0; }
+        td { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; color: #1e293b; vertical-align: middle; }
+        .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+        .badge-extracted { background: #dcfce7; color: #166534; }
+        .badge-processing { background: #fef3c7; color: #92400e; }
+        .badge-failed { background: #fee2e2; color: #991b1b; }
+        .badge-pending { background: #f1f5f9; color: #64748b; }
+        .badge-conf-high { background: #dcfce7; color: #166534; }
+        .badge-conf-mid { background: #fef3c7; color: #92400e; }
+        .badge-conf-low { background: #fee2e2; color: #991b1b; }
+        .action-link { color: #087E75; text-decoration: none; font-weight: 600; font-size: 13px; margin-right: 12px; }
+        .action-link:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <header class="top-nav" style="background: white; border-bottom: 1px solid #e2e8f0; padding: 16px 30px; display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="background: #087E75; color: white; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; font-weight: 800;">M</div>
+            <strong style="font-size: 18px; color: #0f172a;">MediTrust Document Ingestion Vault</strong>
+        </div>
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <a href="{{ url_for('tampering.list_tampering_records') }}" style="color: #087E75; text-decoration: none; font-size: 13px; font-weight: 600;">🛡️ Tampering Hub</a>
+            <a href="{{ url_for('duplicate.list_duplicates') }}" style="color: #087E75; text-decoration: none; font-size: 13px; font-weight: 600;">🔍 Duplicate Registry</a>
+            <a href="{{ url_for('my_analyses') }}" style="color: #087E75; text-decoration: none; font-size: 13px; font-weight: 600;">📊 My Analyses</a>
+            <a href="{{ url_for('document.upload_document') }}" class="button button-primary" style="text-decoration: none; font-size: 13px; padding: 8px 16px; border-radius: 6px; background: #087E75; color: white;">+ Upload New Document</a>
+            <span style="font-size: 14px; color: #64748b;">|</span>
+            <span style="font-size: 14px; color: #64748b;">User: <strong>{{ user.username }}</strong></span>
+            <a href="{{ url_for('auth.logout') }}" style="color: #ef4444; text-decoration: none; font-size: 14px;">Sign out</a>
+        </div>
+    </header>
+
+    <main class="repo-container">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
+            <div>
+                <span class="eyebrow" style="color: #087E75; font-weight: 700;">AUDIT REPOSITORY</span>
+                <h1 style="font-size: 26px; color: #0f172a; margin: 4px 0 0;">Medical Document & Extraction Archive</h1>
+                <p style="color: #64748b; margin-top: 4px;">Track document OCR status, inspect side-by-side extracted clinical values, and review manual correction history.</p>
+            </div>
+            <a href="{{ url_for('home') }}" class="button" style="text-decoration: none; border: 1px solid #cbd5e1; background: white; padding: 8px 16px; border-radius: 8px; font-size: 13px;">Portal Dashboard</a>
+        </div>
+
+        <!-- Student & Patient Guide Banner -->
+        <div style="background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; font-size: 13px; color: #0f766e; line-height: 1.5;">
+            <strong>💡 Quick Guide for Students & Patients:</strong> Every uploaded report undergoes automated 3-tier processing:
+            <strong>1. Optical Character Recognition (OCR)</strong> extracts medical tests, values, and units into structured tables;
+            <strong>2. Duplicate Detection</strong> flags identical or reused reports across different patient records;
+            <strong>3. Tampering Forensics</strong> evaluates font alterations, timeline reversals, and image compression (ELA) maps.
+            Click <strong>Extraction</strong> to view all parsed laboratory tests, or <strong>Forensics</strong> to inspect digital tampering signals.
+        </div>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="alert" style="margin-bottom: 20px;">
+                    {% for m in messages %}<p>{{ m }}</p>{% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Doc ID</th>
+                        <th>Document Filename</th>
+                        <th>Patient</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>OCR Engine</th>
+                        <th>OCR Confidence</th>
+                        <th>Upload Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in documents %}
+                    <tr>
+                        <td><strong>#{{ d.document_id }}</strong></td>
+                        <td>
+                            <div>
+                                <strong style="color: #0f172a;">{{ d.original_filename }}</strong>
+                                {% if duplicate_doc_ids and d.document_id in duplicate_doc_ids %}
+                                    <span style="display: inline-block; background: #fee2e2; color: #991b1b; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; margin-left: 4px;">⚠️ DUPLICATE MATCH</span>
+                                {% endif %}
+                                <div style="font-size: 11px; color: #94a3b8; font-family: monospace;">SHA-256: {{ d.sha256_hash[:16] }}...</div>
+                            </div>
+                        </td>
+                        <td>
+                            <div>
+                                <span style="font-weight: 600;">{{ d.patient.full_name }}</span>
+                                <div style="font-size: 11px; color: #64748b;">{{ d.patient.global_pid }}</div>
+                            </div>
+                        </td>
+                        <td>
+                            <span style="font-size: 12px; background: #f1f5f9; padding: 2px 8px; border-radius: 4px; color: #334155;">{{ d.document_type.replace('_', ' ').title() }}</span>
+                        </td>
+                        <td>
+                            <span class="badge badge-{{ d.processing_status }}">{{ d.processing_status }}</span>
+                        </td>
+                        <td style="font-size: 13px; color: #475569;">{{ d.ocr_method or 'Pending' }}</td>
+                        <td>
+                            {% if d.average_confidence and d.average_confidence > 0 %}
+                                {% set conf_pct = (d.average_confidence * 100)|round(1) %}
+                                {% if conf_pct >= 85 %}
+                                    <span class="badge badge-conf-high">{{ conf_pct }}% High</span>
+                                {% elif conf_pct >= 60 %}
+                                    <span class="badge badge-conf-mid">{{ conf_pct }}% Fair</span>
+                                {% else %}
+                                    <span class="badge badge-conf-low">{{ conf_pct }}% Low</span>
+                                {% endif %}
+                            {% else %}
+                                <span style="font-size: 12px; color: #94a3b8;">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td style="font-size: 12px; color: #64748b;">{{ d.upload_timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <a href="{{ url_for('document.view_extraction', doc_id=d.document_id) }}" class="action-link">Extraction</a>
+                            <a href="{{ url_for('tampering.view_tampering_report', doc_id=d.document_id) }}" class="action-link" style="color: #b91c1c;">Forensics</a>
+                            <a href="{{ url_for('document.preview_document', doc_id=d.document_id) }}" class="action-link" target="_blank">Preview</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9" style="text-align: center; padding: 40px; color: #64748b;">
+                            No medical documents uploaded yet.
+                            <div style="margin-top: 10px;">
+                                <a href="{{ url_for('document.upload_document') }}" class="button button-primary" style="text-decoration: none; font-size: 13px; padding: 8px 16px; border-radius: 6px; background: #087E75; color: white;">Upload Your First Document</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+</body>
+</html>

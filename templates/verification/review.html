@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Review Case #{{ doc.document_id }} | MediTrust</title>
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --warning: #d97706;
+            --warning-bg: #fffbeb;
+            --success: #16a34a;
+            --success-bg: #f0fdf4;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --card-bg: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #f8fafc;
+            color: var(--text-dark);
+            line-height: 1.5;
+        }
+        .top-nav {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--text-dark);
+            text-decoration: none;
+        }
+        .brand-badge {
+            background: var(--primary);
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+        }
+        .nav-links { display: flex; gap: 16px; align-items: center; }
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 6px;
+        }
+        .nav-link:hover { color: var(--primary); background: var(--primary-light); }
+        .container {
+            max-width: 1240px;
+            margin: 28px auto 60px;
+            padding: 0 24px;
+        }
+        .breadcrumbs {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+        .breadcrumbs a { color: var(--primary); text-decoration: none; font-weight: 600; }
+        .header-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .doc-title { font-size: 22px; font-weight: 800; }
+        .doc-meta { font-size: 13px; color: var(--text-muted); margin-top: 6px; }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: capitalize;
+        }
+        .badge-pending { background: var(--warning-bg); color: var(--warning); border: 1px solid #fde68a; }
+        .badge-verified { background: var(--success-bg); color: var(--success); border: 1px solid #bbf7d0; }
+        .badge-rejected { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 900px) {
+            .grid-layout { grid-template-columns: 1fr; }
+        }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .card-header {
+            font-size: 16px;
+            font-weight: 700;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th {
+            background: #f8fafc;
+            color: var(--text-muted);
+            text-align: left;
+            padding: 10px 12px;
+            font-weight: 600;
+            font-size: 11px;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+        }
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        tr:last-child td { border-bottom: none; }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 6px;
+        }
+        .form-control {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 13px;
+            font-family: inherit;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(8, 126, 117, 0.15);
+        }
+        .decision-options {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .decision-card {
+            flex: 1;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            padding: 14px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .decision-card input { margin-right: 6px; }
+        .decision-card.verify:hover, .decision-card.verify.selected {
+            border-color: var(--success);
+            background: var(--success-bg);
+            color: var(--success);
+            font-weight: 700;
+        }
+        .decision-card.reject:hover, .decision-card.reject.selected {
+            border-color: var(--danger);
+            background: var(--danger-bg);
+            color: var(--danger);
+            font-weight: 700;
+        }
+        .btn-submit {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .btn-submit:hover { background: var(--primary-dark); }
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin-bottom: 16px;
+        }
+        .alert-info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+        .alert-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+        .alert-warning { background: var(--warning-bg); color: var(--warning); border: 1px solid #fde68a; }
+        .alert-success { background: var(--success-bg); color: var(--success); border: 1px solid #bbf7d0; }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <a href="/" class="brand">
+            <div class="brand-badge">M</div>
+            <span>MediTrust Verification Hub</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/cases" class="nav-link">Case Queue</a>
+            <a href="/cases/history" class="nav-link">Verification History</a>
+            {% if session.get('role') == 'admin' %}
+            <a href="/audit/logs" class="nav-link">Audit Trail</a>
+            <a href="/auth/login-activity" class="nav-link">Login Security</a>
+            {% endif %}
+            <a href="/notifications" class="nav-link">Notifications</a>
+            <a href="/auth/logout" class="nav-link">Sign Out</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div class="breadcrumbs">
+            <a href="/cases">&larr; Back to Case Queue</a> &nbsp;/&nbsp; Case Review #{{ doc.document_id }}
+        </div>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-info">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="header-card">
+            <div>
+                <h1 class="doc-title">{{ doc.original_filename }}</h1>
+                <div class="doc-meta">
+                    <strong>Document ID:</strong> #{{ doc.document_id }} &bull;
+                    <strong>SHA-256:</strong> <code>{{ doc.sha256_hash }}</code> &bull;
+                    <strong>Uploaded:</strong> {{ doc.upload_timestamp.strftime('%Y-%m-%d %H:%M') if doc.upload_timestamp else 'N/A' }} &bull;
+                    <strong>OCR Engine:</strong> {{ doc.ocr_method or 'N/A' }} ({{ (doc.average_confidence * 100)|round(1) if doc.average_confidence else 0 }}% Conf)
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <a href="/risk/pdf/{{ doc.document_id }}" style="display: inline-block; padding: 6px 12px; background: #087E75; color: #fff; text-decoration: none; border-radius: 6px; font-size: 12px; font-weight: 700;">
+                    📄 Export PDF Dossier
+                </a>
+                <a href="/risk/{{ doc.document_id }}" style="display: inline-block; padding: 6px 12px; background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; text-decoration: none; border-radius: 6px; font-size: 12px; font-weight: 600;">
+                    View Scorecard
+                </a>
+                {% set vstatus = doc.verification_status or 'pending' %}
+                <span class="badge badge-{{ vstatus }}">Verification: {{ vstatus | upper }}</span>
+            </div>
+        </div>
+
+        <div class="grid-layout">
+            <!-- Left Column: Forensic Findings & Clinical Fields -->
+            <div>
+                {% if verification_report %}
+                <!-- 15-Point Automated Verification Suite -->
+                <div class="card">
+                    <div class="card-header">
+                        <span>15-Point Automated Verification Suite ({{ verification_report.verification_score_pct }}% Readiness)</span>
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            {% if qr_url %}
+                                <a href="{{ qr_url }}" style="font-size: 12px; color: var(--primary); text-decoration: none; font-weight: 600;">QR &amp; Digital Seal</a>
+                            {% endif %}
+                            {% if registry_url %}
+                                <a href="{{ registry_url }}" style="font-size: 12px; color: var(--primary); text-decoration: none; font-weight: 600;">Trusted Issuer Registry</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Check Dimension</th>
+                                <th>Status</th>
+                                <th>Verification Summary</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for chk in verification_report.checks %}
+                            <tr>
+                                <td><strong>{{ chk.title }}</strong></td>
+                                <td>
+                                    <span style="font-weight: 700; font-size: 11px; color: {% if chk.status == 'passed' %}var(--success){% elif chk.status == 'failed' %}var(--danger){% else %}var(--warning){% endif %};">
+                                        {{ chk.status | upper }}
+                                    </span>
+                                </td>
+                                <td>{{ chk.summary }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+
+                <!-- Fraud & Tampering Forensics -->
+                <div class="card">
+                    <div class="card-header">
+                        <span>Forensic Tampering & Risk Analysis</span>
+                        {% set rlevel = doc.tamper_risk_level or 'low' %}
+                        <span style="font-weight: 700; font-size: 13px; color: {% if rlevel in ['high', 'critical'] %}var(--danger){% else %}var(--success){% endif %};">
+                            Risk Level: {{ rlevel | upper }} (Score: {{ doc.tamper_risk_score | default(0.0) | round(1) }}/100)
+                        </span>
+                    </div>
+
+                    {% if tamper_records %}
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Severity</th>
+                                    <th>Detection Rule</th>
+                                    <th>Page</th>
+                                    <th>Evidence Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for t in tamper_records %}
+                                <tr>
+                                    <td>
+                                        <span style="color: {% if t.severity in ['high', 'critical'] %}var(--danger){% elif t.severity == 'medium' %}var(--warning){% else %}var(--text-muted){% endif %}; font-weight: 700;">
+                                            {{ t.severity | upper }}
+                                        </span>
+                                    </td>
+                                    <td><strong>{{ t.detection_type }}</strong></td>
+                                    <td>Page {{ t.page_number or 1 }}</td>
+                                    <td>{{ t.evidence_description }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    {% else %}
+                        <div style="font-size: 13px; color: var(--success); padding: 8px 0;">
+                            &check; No tampering anomalies detected across PDF metadata, fonts, timeline, or compression forensics.
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Duplicate Detection Findings -->
+                <div class="card">
+                    <div class="card-header">
+                        <span>Multi-Modal Duplicate Detection Findings</span>
+                        <a href="/documents/{{ doc.document_id }}/duplicates" style="font-size: 12px; color: var(--primary); text-decoration: none;">View Duplicate Hub &rarr;</a>
+                    </div>
+                    {% if duplicate_records %}
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Match Type</th>
+                                    <th>Matched Document</th>
+                                    <th>Similarity</th>
+                                    <th>Cross-Patient Collision</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for d in duplicate_records %}
+                                <tr>
+                                    <td><code>{{ d.match_type }}</code></td>
+                                    <td>Doc #{{ d.matched_document_id }} ({{ d.matched_document.original_filename if d.matched_document else 'Unknown' }})</td>
+                                    <td><strong>{{ d.similarity_percentage | round(1) }}%</strong></td>
+                                    <td>
+                                        {% if d.is_cross_patient_duplicate %}
+                                            <span style="color: var(--danger); font-weight: 700;">&excl; Cross-Patient Alert</span>
+                                        {% else %}
+                                            <span style="color: var(--text-muted);">Same Patient</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    {% else %}
+                        <div style="font-size: 13px; color: var(--success); padding: 8px 0;">
+                            &check; Document hash and visual perceptual hash are unique across the repository.
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Extracted Clinical Fields -->
+                <div class="card">
+                    <div class="card-header">
+                        <span>Extracted Medical & Lab Fields</span>
+                        <a href="/documents/{{ doc.document_id }}" style="font-size: 12px; color: var(--primary); text-decoration: none;">Manual Corrections &rarr;</a>
+                    </div>
+                    {% if fields %}
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Category</th>
+                                    <th>Field Label</th>
+                                    <th>Extracted Value</th>
+                                    <th>Confidence</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for f in fields %}
+                                <tr>
+                                    <td><span style="text-transform: capitalize; color: var(--text-muted);">{{ f.field_category }}</span></td>
+                                    <td><strong>{{ f.field_label }}</strong></td>
+                                    <td>
+                                        <span>{{ f.display_value }}</span>
+                                        {% if f.unit %}<small style="color: var(--text-muted);">{{ f.unit }}</small>{% endif %}
+                                    </td>
+                                    <td>{{ (f.confidence * 100)|round(1) }}%</td>
+                                    <td>
+                                        {% if f.is_corrected %}
+                                            <span style="color: var(--warning); font-size: 11px; font-weight: 700;">Edited</span>
+                                        {% else %}
+                                            <span style="color: var(--text-muted); font-size: 11px;">Original</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    {% else %}
+                        <div style="font-size: 13px; color: var(--text-muted); padding: 8px 0;">
+                            No structured fields extracted.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Right Column: Decision Action Cockpit & Review History -->
+            <div>
+                <!-- Action Form -->
+                <div class="card">
+                    <div class="card-header">
+                        <span>Record Verification Decision</span>
+                    </div>
+
+                    <form method="POST" action="/cases/{{ doc.document_id }}/decide" id="decisionForm">
+                        <div class="form-group">
+                            <label class="form-label">Review Decision *</label>
+                            <div class="decision-options">
+                                <label class="decision-card verify" id="cardVerify">
+                                    <input type="radio" name="decision" value="verified" required onclick="toggleRejectionReason(false)">
+                                    Verify Report
+                                </label>
+                                <label class="decision-card reject" id="cardReject">
+                                    <input type="radio" name="decision" value="rejected" required onclick="toggleRejectionReason(true)">
+                                    Reject Report
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group" id="rejectionReasonGroup" style="display: none;">
+                            <label class="form-label" style="color: var(--danger);">Rejection Reason *</label>
+                            <textarea name="rejection_reason" id="rejection_reason" class="form-control" rows="3" placeholder="Provide a detailed, auditable justification for rejection..."></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Reviewer Notes (Optional)</label>
+                            <textarea name="reviewer_notes" class="form-control" rows="3" placeholder="Clinical context, verification checklist notes, or comments...">{{ doc.reviewer_notes or '' }}</textarea>
+                        </div>
+
+                        <button type="submit" class="btn-submit">Submit Verification Audit &rarr;</button>
+                    </form>
+                </div>
+
+                <!-- Review History Log -->
+                <div class="card">
+                    <div class="card-header">
+                        <span>Decision History on this Case</span>
+                    </div>
+                    {% if past_reviews %}
+                        <div style="font-size: 13px;">
+                            {% for c in past_reviews %}
+                            <div style="border-left: 3px solid {% if c.decision == 'verified' %}var(--success){% else %}var(--danger){% endif %}; padding-left: 12px; margin-bottom: 16px;">
+                                <div style="display: flex; justify-content: space-between; font-weight: 700;">
+                                    <span style="color: {% if c.decision == 'verified' %}var(--success){% else %}var(--danger){% endif %};">
+                                        {{ c.decision | upper }}
+                                    </span>
+                                    <span style="color: var(--text-muted); font-size: 11px;">
+                                        {{ c.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                    </span>
+                                </div>
+                                <div style="color: var(--text-dark); margin-top: 4px;">
+                                    By: <strong>{{ c.reviewer.full_name if c.reviewer else 'Unknown' }}</strong>
+                                </div>
+                                {% if c.rejection_reason %}
+                                <div style="color: var(--danger); font-size: 12px; margin-top: 4px;">
+                                    <strong>Reason:</strong> {{ c.rejection_reason }}
+                                </div>
+                                {% endif %}
+                                {% if c.notes %}
+                                <div style="color: var(--text-muted); font-size: 12px; margin-top: 4px;">
+                                    <strong>Notes:</strong> {{ c.notes }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div style="font-size: 13px; color: var(--text-muted);">
+                            No past decisions recorded yet. This document is currently pending human review.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function toggleRejectionReason(isReject) {
+            const group = document.getElementById("rejectionReasonGroup");
+            const reasonInput = document.getElementById("rejection_reason");
+            const cardVerify = document.getElementById("cardVerify");
+            const cardReject = document.getElementById("cardReject");
+
+            if (isReject) {
+                group.style.display = "block";
+                reasonInput.required = true;
+                cardReject.classList.add("selected");
+                cardVerify.classList.remove("selected");
+            } else {
+                group.style.display = "none";
+                reasonInput.required = false;
+                cardVerify.classList.add("selected");
+                cardReject.classList.remove("selected");
+            }
+        }
+    </script>
+</body>
+</html>

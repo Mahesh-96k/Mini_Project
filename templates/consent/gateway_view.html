@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Tokenized Health Document Gateway | MediTrust</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --card-bg: #ffffff;
+            --border: #e2e8f0;
+        }
+        body {
+            background-color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #0f172a;
+        }
+        .navbar-custom {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+        }
+        .card-custom {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+            margin-bottom: 24px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-custom">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+                <span class="fs-4 fw-bold text-success"><i class="bi bi-shield-check"></i> MediTrust</span>
+                <span class="text-muted">| Cryptographic Data Exchange Gateway</span>
+            </div>
+            <div>
+                <span class="badge bg-success px-3 py-2"><i class="bi bi-lock-fill"></i> Token Verified</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-5">
+        {% if not allowed %}
+            <div class="card-custom text-center py-5 border-danger">
+                <i class="bi bi-shield-x fs-1 text-danger d-block mb-3"></i>
+                <h3 class="fw-bold text-danger">Access Denied / Expired Token</h3>
+                <p class="text-muted fs-5">{{ error }}</p>
+                <small class="text-muted">Access attempts with expired or revoked tokens are recorded in the security audit logs.</small>
+            </div>
+        {% else %}
+            <!-- Consent Authorization Banner -->
+            <div class="card-custom">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                    <div>
+                        <span class="badge bg-primary px-3 py-1 mb-2">Consent Purpose: {{ directive.purpose }}</span>
+                        <h5 class="fw-bold mb-1">Authorized Document Access for {{ directive.requester_entity }}</h5>
+                        <p class="text-muted mb-0">Expires: <span class="fw-semibold text-dark">{{ directive.valid_until.strftime('%Y-%m-%d %H:%M UTC') }}</span></p>
+                    </div>
+                    <div>
+                        <a href="{{ url_for('consent.gateway_fhir', token=directive.access_token, doc_id=doc.document_id) }}" class="btn btn-outline-success" target="_blank">
+                            <i class="bi bi-braces"></i> Export FHIR R4 JSON
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Document Details Card -->
+            <div class="card-custom">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-file-earmark-medical text-primary me-2"></i> Verified Medical Document: {{ doc.original_filename }}</h6>
+                    <span class="badge bg-light text-dark border">SHA-256 Verified</span>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <small class="text-muted d-block">Document ID</small>
+                        <span class="fw-bold">#{{ doc.document_id }}</span>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted d-block">Document Type</small>
+                        <span class="badge bg-secondary">{{ doc.document_type }}</span>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted d-block">Integrity Verification</small>
+                        <span class="badge bg-success">{{ doc.verification_status|upper }}</span>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted d-block">SHA-256 Checksum</small>
+                        <small class="font-monospace text-muted text-truncate d-block">{{ doc.sha256_hash[:16] }}...</small>
+                    </div>
+                </div>
+
+                <!-- Extracted Clinical Fields -->
+                <h6 class="fw-bold mb-2">Verified Diagnostic Biomarkers & Clinical Fields</h6>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Field Category</th>
+                                <th>Clinical Field</th>
+                                <th>Verified Value</th>
+                                <th>Unit</th>
+                                <th>Reference Range</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for f in fields %}
+                            <tr>
+                                <td><span class="badge bg-light text-dark border">{{ f.field_category }}</span></td>
+                                <td class="fw-semibold">{{ f.field_label or f.field_name }}</td>
+                                <td class="fw-bold text-primary">{{ f.display_value }}</td>
+                                <td><small class="text-muted">{{ f.unit or '-' }}</small></td>
+                                <td><small class="text-muted">{{ f.reference_range or '-' }}</small></td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-3 text-muted">No clinical fields indexed.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

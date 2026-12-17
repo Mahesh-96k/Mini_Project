@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extraction Results | Document #{{ document.document_id }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .split-layout {
+            display: grid;
+            grid-template-columns: 1fr 1.25fr;
+            gap: 24px;
+            max-width: 1400px;
+            margin: 24px auto;
+            padding: 0 24px;
+            height: calc(100vh - 120px);
+        }
+        @media (max-width: 1024px) {
+            .split-layout { grid-template-columns: 1fr; height: auto; }
+        }
+        .viewer-panel {
+            background: #1e293b;
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #334155;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+        }
+        .viewer-header {
+            background: #0f172a;
+            padding: 12px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #f8fafc;
+            font-size: 13px;
+        }
+        .viewer-body {
+            flex: 1;
+            overflow: hidden;
+            background: #334155;
+            display: grid;
+            place-items: center;
+        }
+        iframe, embed, img {
+            width: 100%;
+            height: 100%;
+            border: none;
+            object-fit: contain;
+        }
+        .extraction-panel {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+        }
+        .extraction-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #e2e8f0;
+            background: #ffffff;
+        }
+        .extraction-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+        .field-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin-top: 10px;
+        }
+        .field-table th {
+            background: #f8fafc;
+            padding: 10px 14px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #475569;
+            font-weight: 600;
+        }
+        .field-table td {
+            padding: 10px 14px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .badge-high { background: #dcfce7; color: #166534; }
+        .badge-fair { background: #fef3c7; color: #92400e; }
+        .badge-low { background: #fee2e2; color: #991b1b; }
+        .badge-na { background: #f1f5f9; color: #64748b; }
+        .section-header {
+            font-size: 15px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-top: 24px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .disclaimer-banner {
+            background: #eff6ff;
+            border-left: 4px solid #3b82f6;
+            padding: 10px 14px;
+            font-size: 12px;
+            color: #1e40af;
+            border-radius: 4px;
+            margin-bottom: 18px;
+        }
+    </style>
+</head>
+<body>
+    <header class="top-nav" style="background: white; border-bottom: 1px solid #e2e8f0; padding: 14px 28px; display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="background: #087E75; color: white; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; font-weight: 800;">M</div>
+            <div>
+                <strong style="font-size: 16px; color: #0f172a;">MediTrust Document OCR Intelligence</strong>
+                <span style="font-size: 12px; color: #64748b; margin-left: 8px;">Doc #{{ document.document_id }} &middot; {{ document.original_filename }}</span>
+            </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 14px;">
+            <a href="{{ url_for('document.correct_fields', doc_id=document.document_id) }}" style="background: #087E75; color: white; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 600;">✏️ Correct / Edit Fields</a>
+            {% if verification_url %}
+            <a href="{{ verification_url }}" style="color: #0369a1; text-decoration: none; font-size: 13px; font-weight: 700;">✅ 15-Point Verification</a>
+            {% endif %}
+            <a href="{{ url_for('tampering.view_tampering_report', doc_id=document.document_id) }}" style="color: #b91c1c; text-decoration: none; font-size: 13px; font-weight: 700;">🛡️ Tampering Report</a>
+            <a href="{{ url_for('duplicate.list_duplicates') }}" style="color: #087E75; text-decoration: none; font-size: 13px; font-weight: 600;">🔍 Duplicate Registry</a>
+            <a href="{{ url_for('document.list_documents') }}" style="color: #64748b; text-decoration: none; font-size: 13px;">← Repository</a>
+        </div>
+    </header>
+
+    <main class="split-layout">
+        <!-- LEFT: ORIGINAL DOCUMENT VIEWER -->
+        <section class="viewer-panel">
+            <div class="viewer-header">
+                <div>
+                    <strong>Original Document Preview</strong>
+                    <span style="color: #94a3b8; font-size: 12px; margin-left: 6px;">({{ document.mime_type }})</span>
+                </div>
+                <a href="{{ url_for('document.preview_document', doc_id=document.document_id) }}" target="_blank" style="color: #38bdf8; text-decoration: none; font-size: 12px;">Open Full Tab ↗</a>
+            </div>
+            <div class="viewer-body">
+                {% if document.mime_type == 'application/pdf' %}
+                    <iframe src="{{ url_for('document.preview_document', doc_id=document.document_id) }}"></iframe>
+                {% else %}
+                    <img src="{{ url_for('document.preview_document', doc_id=document.document_id) }}" alt="Medical Document Preview">
+                {% endif %}
+            </div>
+            <div style="background: #0f172a; padding: 8px 14px; color: #94a3b8; font-size: 11px; font-family: monospace; border-top: 1px solid #334155;">
+                SHA-256: {{ document.sha256_hash }}
+            </div>
+        </section>
+
+        <!-- RIGHT: STRUCTURED OCR EXTRACTION RESULTS -->
+        <section class="extraction-panel">
+            <div class="extraction-header">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div>
+                        <span class="eyebrow" style="color: #087E75; font-weight: 700;">HYBRID OCR EXTRACTION</span>
+                        <h2 style="font-size: 20px; color: #0f172a; margin: 2px 0 0;">Extracted Clinical & Administrative Fields</h2>
+                        <div style="font-size: 12px; color: #64748b; margin-top: 4px;">
+                            Engine: <strong>{{ document.ocr_method }}</strong> &middot; Uploaded: {{ document.upload_timestamp.strftime('%d %b %Y, %H:%M') }}
+                        </div>
+                        <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+                            {% set pred_type = classification_info.predicted_type or document.document_type or 'lab_report' %}
+                            {% set pred_conf = ((classification_info.confidence_score or 0.0) * 100)|round(1) %}
+                            <span style="background: #e0f2fe; color: #0369a1; font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 12px;">
+                                🤖 Classification: {{ pred_type.replace('_', ' ').title() }}{% if pred_conf > 0 %} ({{ pred_conf }}%){% endif %}
+                            </span>
+                            {% if classifier_url %}
+                                <a href="{{ classifier_url }}" style="font-size: 11.5px; color: #087E75; font-weight: 600; text-decoration: none;">Inspect Classifier &rarr;</a>
+                            {% endif %}
+                            {% if multilingual_info and multilingual_info.detected_languages %}
+                                <span style="background: #f3e8ff; color: #6b21a8; font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 12px;">
+                                    🌐 Languages: {{ multilingual_info.detected_languages | join(', ') }}
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="font-size: 11px; color: #64748b; text-transform: uppercase; font-weight: 600;">Overall OCR Confidence</div>
+                        {% set overall_pct = (document.average_confidence * 100)|round(1) %}
+                        {% if overall_pct >= 85 %}
+                            <span class="badge badge-high" style="font-size: 14px; padding: 4px 10px; margin-top: 4px;">{{ overall_pct }}% High</span>
+                        {% elif overall_pct >= 60 %}
+                            <span class="badge badge-fair" style="font-size: 14px; padding: 4px 10px; margin-top: 4px;">{{ overall_pct }}% Fair</span>
+                        {% else %}
+                            <span class="badge badge-low" style="font-size: 14px; padding: 4px 10px; margin-top: 4px;">{{ overall_pct }}% Low</span>
+                        {% endif %}
+                        <div style="font-size: 11px; color: #64748b; margin-top: 4px;">
+                            {{ detected_count }} of {{ total_key_count }} key fields detected
+                        </div>
+                        {% if needs_review %}
+                            <span class="badge badge-low" style="margin-top: 4px; display: inline-block;">⚠️ Needs Review</span>
+                        {% else %}
+                            <span class="badge badge-high" style="margin-top: 4px; display: inline-block;">✓ Extraction Verified</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="extraction-body">
+                <!-- IMPORTANT DISCLAIMER -->
+                <div class="disclaimer-banner">
+                    ℹ️ <strong>System Note:</strong> OCR Confidence measures optical text recognition accuracy and visual character sharpness. 
+                    It reflects extraction certainty and is strictly independent of clinical validity or document fraud likelihood.
+                </div>
+
+                {% with messages = get_flashed_messages() %}
+                    {% if messages %}
+                        <div class="alert" style="margin-bottom: 16px;">
+                            {% for m in messages %}<p>{{ m }}</p>{% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                <!-- DUPLICATE DETECTION FORENSICS -->
+                {% if duplicates %}
+                    <div style="background: #fffafa; border: 1.5px solid #f87171; border-radius: 10px; padding: 16px 20px; margin-bottom: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span style="font-size: 18px;">⚠️</span>
+                                <strong style="color: #991b1b; font-size: 14px;">Potential Duplicate Document Collisions ({{ duplicates|length }})</strong>
+                            </div>
+                            <form method="POST" action="{{ url_for('duplicate.trigger_scan', doc_id=document.document_id) }}">
+                                <button type="submit" style="background: white; border: 1px solid #cbd5e1; padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;">🔄 Re-scan</button>
+                            </form>
+                        </div>
+                        <p style="font-size: 13px; color: #475569; margin: 0 0 10px;">
+                            Multi-modal duplicate scanning detected cryptographic, visual, or text matches with existing archive documents.
+                        </p>
+                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                            {% for dup in duplicates %}
+                                <div style="display: flex; justify-content: space-between; align-items: center; background: white; border: 1px solid #fee2e2; padding: 8px 12px; border-radius: 6px; font-size: 12px;">
+                                    <div>
+                                        <span style="font-weight: 700; color: #991b1b;">{{ dup.match_type }}</span>
+                                        <span style="color: #64748b; margin-left: 6px;">({{ dup.similarity_percentage }}% match)</span>
+                                        {% if dup.is_cross_patient_duplicate %}
+                                            <span style="background: #dc2626; color: white; padding: 2px 6px; border-radius: 10px; font-weight: 700; margin-left: 6px; font-size: 10px;">CROSS-PATIENT RISK</span>
+                                        {% endif %}
+                                        <span style="margin-left: 8px; color: #64748b;">(Status: {{ dup.status }})</span>
+                                    </div>
+                                    <a href="{{ url_for('duplicate.view_duplicate', dup_id=dup.dup_id) }}" style="color: #087E75; font-weight: 700; text-decoration: none;">Compare Details &rarr;</a>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% else %}
+                    <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 10px 16px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="color: #166534; font-size: 13px;">🛡️ <strong>Duplicate Check:</strong> No duplicates or hash collisions detected in archive.</span>
+                        <form method="POST" action="{{ url_for('duplicate.trigger_scan', doc_id=document.document_id) }}" style="margin: 0;">
+                            <button type="submit" style="background: white; border: 1px solid #bbf7d0; padding: 4px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; color: #166534;">Run Duplicate Scan</button>
+                        </form>
+                    </div>
+                {% endif %}
+
+                <!-- MODULE 4: TAMPERING & FRAUD RISK CARD -->
+                <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,0.03);">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size: 18px;">🛡️</span>
+                        <div>
+                            <strong style="font-size: 13px; color: #0f172a;">Forensic Tampering & Fraud Indicator:</strong>
+                            {% set trisk = document.tamper_risk_level or 'low' %}
+                            {% if trisk == 'high' %}
+                                <span style="background: #fee2e2; color: #991b1b; padding: 2px 8px; border-radius: 12px; font-weight: 800; font-size: 11px; margin-left: 6px;">HIGH RISK ({{ document.tamper_risk_score|round(1) }}/100)</span>
+                            {% elif trisk == 'medium' %}
+                                <span style="background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 12px; font-weight: 800; font-size: 11px; margin-left: 6px;">MEDIUM RISK ({{ document.tamper_risk_score|round(1) }}/100)</span>
+                            {% else %}
+                                <span style="background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 12px; font-weight: 800; font-size: 11px; margin-left: 6px;">LOW RISK ({{ document.tamper_risk_score|round(1) }}/100)</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <a href="{{ url_for('tampering.view_tampering_report', doc_id=document.document_id) }}" style="color: #087E75; font-weight: 700; text-decoration: none; font-size: 13px;">View Full Forensic Report &rarr;</a>
+                </div>
+
+                <!-- SECTION 1: DEMOGRAPHIC & ADMINISTRATIVE -->
+                <div class="section-header">
+                    <span>📋</span> Administrative & Demographic Data
+                </div>
+                <table class="field-table">
+                    <thead>
+                        <tr>
+                            <th>Field Name</th>
+                            <th>Extracted / Active Value</th>
+                            <th>OCR Confidence</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in demographics %}
+                        <tr>
+                            <td style="font-weight: 600; color: #334155;">{{ f.field_label }}</td>
+                            <td>
+                                {% if f.extracted_value or f.corrected_value %}
+                                    <strong style="color: #0f172a;">{{ f.display_value }}</strong>
+                                {% else %}
+                                    <span style="color: #94a3b8; font-style: italic;">Not Detected</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if f.confidence > 0 %}
+                                    {% set pct = (f.confidence * 100)|round(1) %}
+                                    {% if pct >= 85 %}
+                                        <span class="badge badge-high">{{ pct }}%</span>
+                                    {% elif pct >= 60 %}
+                                        <span class="badge badge-fair">{{ pct }}%</span>
+                                    {% else %}
+                                        <span class="badge badge-low">{{ pct }}%</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="badge badge-na">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if f.is_corrected %}
+                                    <span style="font-size: 11px; background: #e0f2fe; color: #0369a1; padding: 2px 6px; border-radius: 4px; font-weight: 600;">Corrected</span>
+                                {% else %}
+                                    <span style="font-size: 11px; color: #64748b;">Original</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <!-- SECTION 2: CLINICAL LABORATORY METRICS -->
+                <div class="section-header" style="margin-top: 30px; display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>🔬</span> Clinical Laboratory Test Parameters
+                    </div>
+                    {% if intel and intel.test_analysis_url %}
+                    <a href="{{ intel.test_analysis_url }}" style="background: #0284c7; color: white; padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; text-decoration: none;">
+                        🩺 Clinical &amp; Reference Range Analysis →
+                    </a>
+                    {% endif %}
+                </div>
+                <table class="field-table">
+                    <thead>
+                        <tr>
+                            <th>Test Parameter</th>
+                            <th>Result Value</th>
+                            <th>Unit</th>
+                            <th>Reference Range</th>
+                            <th>OCR Conf.</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in lab_tests %}
+                        <tr>
+                            <td style="font-weight: 600; color: #334155;">{{ f.field_label }}</td>
+                            <td>
+                                {% if f.extracted_value or f.corrected_value %}
+                                    <strong style="color: #087E75; font-size: 14px;">{{ f.display_value }}</strong>
+                                    {% if f.is_corrected %}
+                                        <span style="font-size: 10px; color: #0284c7; margin-left: 4px;">(edited)</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span style="color: #94a3b8; font-style: italic;">Not Present</span>
+                                {% endif %}
+                            </td>
+                            <td style="color: #64748b;">{{ f.unit or '—' }}</td>
+                            <td style="color: #64748b; font-family: monospace;">{{ f.reference_range or '—' }}</td>
+                            <td>
+                                {% if f.confidence > 0 %}
+                                    {% set pct = (f.confidence * 100)|round(1) %}
+                                    {% if pct >= 85 %}
+                                        <span class="badge badge-high">{{ pct }}%</span>
+                                    {% elif pct >= 60 %}
+                                        <span class="badge badge-fair">{{ pct }}%</span>
+                                    {% else %}
+                                        <span class="badge badge-low">{{ pct }}%</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="badge badge-na">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <!-- SECTION 2B: COMPLETE CLINICAL TEST BATTERY (ALL DETECTED TESTS) -->
+                {% if all_tests and all_tests|length > 0 %}
+                <div class="section-header" style="margin-top: 30px; display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>📊</span> Complete Clinical Test Battery (All {{ all_tests|length }} Detected Parameters)
+                    </div>
+                    <span style="font-size: 11px; background: #e0f2fe; color: #0369a1; padding: 3px 8px; border-radius: 12px; font-weight: 700;">Multi-Page Extraction</span>
+                </div>
+                <div style="max-height: 400px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px;">
+                    <table class="field-table" style="margin-top: 0;">
+                        <thead>
+                            <tr>
+                                <th>Test Parameter</th>
+                                <th>Result Value</th>
+                                <th>Unit</th>
+                                <th>Reference Interval</th>
+                                <th>Conf.</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for f in all_tests %}
+                            <tr>
+                                <td style="font-weight: 600; color: #334155;">{{ f.field_label }}</td>
+                                <td>
+                                    <strong style="color: #0f172a; font-size: 13.5px;">{{ f.display_value }}</strong>
+                                </td>
+                                <td style="color: #64748b;">{{ f.unit or '—' }}</td>
+                                <td style="color: #64748b; font-family: monospace; font-size: 12px;">{{ f.reference_range or '—' }}</td>
+                                <td>
+                                    <span class="badge badge-high">{{ (f.confidence * 100)|round(1) }}%</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+
+                <!-- SECTION 3: DIAGNOSTICS & PRESCRIPTION -->
+                <div class="section-header" style="margin-top: 30px;">
+                    <span>🩺</span> Diagnostic Findings & Prescription
+                </div>
+                <table class="field-table">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Extracted Content</th>
+                            <th>Confidence</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in diagnostics %}
+                        <tr>
+                            <td style="font-weight: 600; color: #334155;">{{ f.field_label }}</td>
+                            <td>
+                                {% if f.extracted_value or f.corrected_value %}
+                                    <div style="color: #1e293b;">{{ f.display_value }}</div>
+                                {% else %}
+                                    <span style="color: #94a3b8; font-style: italic;">Not Specified</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if f.confidence > 0 %}
+                                    <span class="badge badge-high">{{ (f.confidence * 100)|round(1) }}%</span>
+                                {% else %}
+                                    <span class="badge badge-na">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <!-- SECTION 4: MEDICAL DOCUMENT SUMMARIZATION -->
+                <div class="section-header" style="margin-top: 30px; display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>✨</span> Medical Document Clinical Summary
+                    </div>
+                    <button type="button" id="generateSummaryBtn" onclick="generateAISummary({{ document.document_id }})" style="background: #087E75; color: white; border: none; padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">
+                        ✨ Generate AI Clinical Summary
+                    </button>
+                </div>
+                <div id="docSummaryBox" style="background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; padding: 14px 18px; font-size: 13px; color: #134e4a; white-space: pre-wrap; line-height: 1.55;">{{ initial_summary or 'Click Generate AI Clinical Summary to create a patient-friendly summary of this medical report.' }}</div>
+
+                <!-- SECTION 5: MEDICAL TERMINOLOGY RECOGNITION (LOINC / ICD-10 / RXNORM) -->
+                <div class="section-header" style="margin-top: 28px; display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>🏷️</span> Standardized Medical Terminology (LOINC / ICD-10 / RxNorm)
+                    </div>
+                    {% if terminology_url %}
+                        <a href="{{ terminology_url }}" style="font-size: 12px; color: #087E75; font-weight: 600; text-decoration: none;">Open Terminology Inspector &rarr;</a>
+                    {% endif %}
+                </div>
+                {% if terminology_tags and terminology_tags|length > 0 %}
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;">
+                        {% for tag in terminology_tags %}
+                            <span style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 5px 10px; font-size: 12px; color: #0f172a;">
+                                <strong style="color: #087E75;">{{ tag.standard_system }} {{ tag.standard_code }}</strong> &middot; {{ tag.canonical_name }}
+                            </span>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div style="font-size: 12.5px; color: #64748b; background: #f8fafc; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                        No standardized ontology codes matched on this report.
+                    </div>
+                {% endif %}
+
+                <!-- SECTION 6: MULTILINGUAL EXTRACTION & SCRIPT NORMALIZATION -->
+                <div class="section-header" style="margin-top: 28px; display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>🌐</span> Multilingual Extraction & Script Analysis
+                    </div>
+                    {% if multilingual_url %}
+                        <a href="{{ multilingual_url }}" style="font-size: 12px; color: #087E75; font-weight: 600; text-decoration: none;">Open Multilingual Inspector &rarr;</a>
+                    {% endif %}
+                </div>
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 16px; font-size: 12.5px; color: #334155;">
+                    <div>
+                        <strong>Primary Language:</strong> {{ (multilingual_info.primary_language or 'eng')|upper }}
+                        &middot; <strong>Detected Scripts:</strong>
+                        {% for lang in multilingual_info.detected_languages %}{{ lang }}{% if not loop.last %}, {% endif %}{% endfor %}
+                    </div>
+                    {% if multilingual_info.extracted_concepts %}
+                        <div style="margin-top: 8px;">
+                            <strong>Normalized Vernacular Concepts:</strong>
+                            {% for c in multilingual_info.extracted_concepts %}
+                                <span style="display: inline-block; background: #f3e8ff; color: #6b21a8; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; margin: 2px 4px 2px 0;">
+                                    {{ c.english_term or c.term }}{% if c.value %}: {{ c.value }} {{ c.unit or '' }}{% endif %}
+                                </span>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div style="margin-top: 32px; padding-top: 18px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+                    <a href="{{ url_for('document.correct_fields', doc_id=document.document_id) }}" class="button" style="color: #087E75; font-size: 13px; text-decoration: none; font-weight: 600;">✏️ Correct Extracted Information</a>
+                    <a href="{{ url_for('document.list_documents') }}" class="button" style="color: #087E75; font-size: 13px; text-decoration: none; font-weight: 600;">← Return to Document Archive</a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        async function generateAISummary(docId) {
+            const btn = document.getElementById('generateSummaryBtn');
+            const box = document.getElementById('docSummaryBox');
+            btn.disabled = true;
+            btn.textContent = 'Generating Summary...';
+            try {
+                const resp = await fetch(`/documents/${docId}/summarize`, { method: 'POST' });
+                const data = await resp.json();
+                if (data.success && data.summary) {
+                    box.textContent = data.summary;
+                } else {
+                    box.textContent = data.error || 'Could not generate summary.';
+                }
+            } catch (e) {
+                box.textContent = 'Error connecting to summarization service.';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '✨ Regenerate AI Summary';
+            }
+        }
+    </script>
+</body>
+</html>

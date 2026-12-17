@@ -1,0 +1,173 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Medical Documents | MediTrust</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dashboard-page">
+
+<div class="app-shell">
+
+    <aside class="sidebar">
+        <a class="sidebar-brand" href="{{ url_for('dashboard') }}">
+            <span class="brand-mark">M</span>
+            <span>MediTrust<small> PATIENT PORTAL</small></span>
+        </a>
+
+        <p class="nav-heading">WORKSPACE</p>
+
+        <nav class="sidebar-nav">
+            <a class="nav-link" href="{{ url_for('dashboard') }}">
+                <span class="nav-icon">⌂</span> Dashboard
+            </a>
+
+            <a class="nav-link active" href="{{ url_for('my_documents') }}">
+                <span class="nav-icon">▤</span> My Medical Documents
+            </a>
+
+            <a class="nav-link" href="{{ url_for('verify_document') }}">
+                <span class="nav-icon">✓</span> Verify a Document
+            </a>
+
+            <a class="nav-link" href="{{ url_for('my_analyses') }}">
+                <span class="nav-icon">◷</span> My Analysis History
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <p class="nav-heading">YOUR ACCOUNT</p>
+
+            <form action="{{ url_for('logout') }}" method="POST">
+                <button type="submit" class="nav-link">
+                    <span class="nav-icon">↪</span> Logout
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>My Medical Documents</h1>
+                <p>View and manage your uploaded medical reports.</p>
+            </div>
+
+            <a href="{{ url_for('verify_document') }}" class="btn-primary">
+                + Upload Document
+            </a>
+        </header>
+
+        <section class="content-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Document Library</h2>
+                    <p>Your uploaded medical records and verification results.</p>
+                </div>
+
+                <span>{{ documents|length }} Documents</span>
+            </div>
+
+            {% if documents %}
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Report Number</th>
+                            <th>Document Type</th>
+                            <th>Report Date</th>
+                            <th>Uploaded</th>
+                            <th>Risk Level</th>
+                            <th>Score</th>
+                            <th>Review Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for document in documents %}
+                        <tr>
+                            <td>
+                                {{ document.internal_reference or "Not assigned" }}
+                            </td>
+
+                            <td>
+                                {{ document.report_number or "Not available" }}
+                            </td>
+
+                            <td>
+                                {% if document.document_type == 'discharge_summary' %}
+                                    <span style="background: #e0e7ff; color: #3730a3; padding: 3px 8px; border-radius: 6px; font-weight: 600; font-size: 12px;">Discharge Summary</span>
+                                {% elif document.document_type == 'lab_report' %}
+                                    <span style="background: #e0f2fe; color: #0369a1; padding: 3px 8px; border-radius: 6px; font-weight: 600; font-size: 12px;">Clinical Lab Report</span>
+                                {% else %}
+                                    {{ document.document_type|replace('_', ' ')|title if document.document_type else "Medical document" }}
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ document.report_date or "Not available" }}
+                            </td>
+
+                            <td>
+                                {% if document.created_at %}
+                                    {% if document.created_at.__class__.__name__ == 'datetime' %}
+                                        {{ document.created_at.strftime("%d %b %Y") }}
+                                    {% else %}
+                                        {{ document.created_at[:10] }}
+                                    {% endif %}
+                                {% else %}
+                                    Not available
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if document.risk_level == "Low" %}
+                                    <span class="badge badge-success">Low</span>
+                                {% elif document.risk_level == "Medium" %}
+                                    <span class="badge badge-warning">Medium</span>
+                                {% elif document.risk_level == "High" %}
+                                    <span class="badge badge-danger">High</span>
+                                {% else %}
+                                    <span class="badge">Not analyzed</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ document.risk_score if document.risk_score is not none else "—" }}
+                            </td>
+
+                            <td>
+                                {{ document.review_status or "Pending analysis" }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% else %}
+
+            <div class="empty-state">
+                <h3>No medical documents yet</h3>
+                <p>Upload your first medical report to get started.</p>
+
+                <a href="{{ url_for('verify_document') }}" class="btn-primary">
+                    Upload Medical Report
+                </a>
+            </div>
+
+            {% endif %}
+
+        </section>
+
+    </main>
+</div>
+
+</body>
+</html>

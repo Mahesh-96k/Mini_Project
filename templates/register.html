@@ -1,0 +1,160 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Patient Account | MediTrust</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-page">
+    <main class="auth-layout">
+        <section class="auth-brand">
+            <div class="brand">
+                <div class="brand-mark">M</div>
+                <span>MediTrust</span>
+            </div>
+
+            <div class="brand-content">
+                <span class="eyebrow">YOUR HEALTH RECORDS, WITH TRUST</span>
+                <h1>Your health.<br>Your records.<br>Your control.</h1>
+                <p>
+                    Create your secure patient account to access medical
+                    documents and review verification results.
+                </p>
+            </div>
+
+            <p class="brand-footer">MediTrust · Medical Report Verification</p>
+        </section>
+
+        <section class="auth-panel">
+            <div class="mobile-brand brand">
+                <div class="brand-mark">M</div>
+                <span>MediTrust</span>
+            </div>
+
+            <div class="auth-form-wrap">
+                <span class="eyebrow">PATIENT REGISTRATION</span>
+                <h2>Create your account</h2>
+                <p class="muted">Enter your details to join MediTrust.</p>
+
+                {% with messages = get_flashed_messages() %}
+                    {% if messages %}
+                        <div class="alert" role="alert">
+                            {% for message in messages %}
+                                <p>{{ message }}</p>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                <form method="post" action="{{ url_for('register') }}">
+                    <div class="form-group">
+                        <label for="full_name">Full name</label>
+                        <input
+                            id="full_name"
+                            name="full_name"
+                            type="text"
+                            maxlength="150"
+                            placeholder="Enter your full name"
+                            autocomplete="name"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="username">Username</label>
+                        <input
+                            id="username"
+                            name="username"
+                            type="text"
+                            maxlength="100"
+                            placeholder="Choose a username"
+                            autocomplete="username"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email address (for 2FA security & reports)</label>
+                        <input
+                            id="email"
+                            name="email"
+                            type="email"
+                            maxlength="150"
+                            placeholder="Enter your email address"
+                            autocomplete="email"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="role">Account Role</label>
+                        <select id="role" name="role" style="width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: white; color: #1e293b;">
+                            <option value="patient" selected>Patient (Health Records & Fraud Self-Screening)</option>
+                            <option value="reviewer">Medical Reviewer (Forensic Audit & Risk Assessment)</option>
+                            <option value="hospital_staff">Hospital Staff (Document Verification & Ingestion)</option>
+                            <option value="lab_staff">Laboratory Staff (Test Results & Quality Control)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="date_of_birth">Date of birth (optional)</label>
+                        <input
+                            id="date_of_birth"
+                            name="date_of_birth"
+                            type="date"
+                            autocomplete="bday"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input
+                            id="password"
+                            name="password"
+                            type="password"
+                            minlength="8"
+                            placeholder="At least 8 characters"
+                            autocomplete="new-password"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="confirm_password">Confirm password</label>
+                        <input
+                            id="confirm_password"
+                            name="confirm_password"
+                            type="password"
+                            minlength="8"
+                            placeholder="Enter your password again"
+                            autocomplete="new-password"
+                            required
+                        >
+                    </div>
+
+                    <button class="button button-primary button-full" type="submit">
+                        Create Patient Account
+                        <span aria-hidden="true">→</span>
+                    </button>
+                </form>
+
+                <p class="register-link">
+                    Already have an account?
+                    <a href="{{ url_for('login') }}">Sign in</a>
+                </p>
+
+                <div class="security-note">
+                    <span class="security-icon">✓</span>
+                    <p>Your password is securely hashed before storage.</p>
+                </div>
+
+                <p class="legal-note">
+                    Development version · Use fictional test data only.
+                </p>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

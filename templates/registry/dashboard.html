@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>National Healthcare & Doctor Registry Cross-Verification | MediTrust</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --primary-light: #e6f4f2;
+            --card-bg: #ffffff;
+            --border: #e2e8f0;
+        }
+        body {
+            background-color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #0f172a;
+        }
+        .navbar-custom {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+        }
+        .stat-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+        }
+        .stat-val {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .table-custom {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .table-custom th {
+            background: #f1f5f9;
+            font-weight: 600;
+            font-size: 13px;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 12px 16px;
+        }
+        .table-custom td {
+            padding: 14px 16px;
+            vertical-align: middle;
+            border-top: 1px solid #f1f5f9;
+        }
+        .badge-verified { background-color: #10b981; color: #fff; }
+        .badge-suspended { background-color: #f59e0b; color: #fff; }
+        .badge-blacklisted { background-color: #ef4444; color: #fff; }
+        .badge-active { background-color: #087E75; color: #fff; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-custom">
+        <div class="container-fluid d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-3">
+                <a href="/dashboard" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Home</a>
+                <h5 class="mb-0 fw-bold text-dark"><i class="bi bi-building-check text-success me-2"></i> National Healthcare Registry Cross-Verification</h5>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-light text-dark border px-3 py-2"><i class="bi bi-shield-check text-primary"></i> NMC & ROHINI Gateway Active</span>
+                <span class="badge bg-dark px-3 py-2 text-capitalize">{{ user.role }}</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4 px-4">
+        <!-- KPI Row -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted fw-semibold">NMC Registered Doctors</span>
+                        <i class="bi bi-person-badge fs-3 text-primary"></i>
+                    </div>
+                    <div class="stat-val mt-2">{{ doctors|length }}</div>
+                    <small class="text-success"><i class="bi bi-check-circle"></i> National Medical Council indexed</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted fw-semibold">ROHINI Facilities</span>
+                        <i class="bi bi-hospital fs-3 text-info"></i>
+                    </div>
+                    <div class="stat-val mt-2">{{ hospitals|length }}</div>
+                    <small class="text-info"><i class="bi bi-shield-lock"></i> IIB Insurance Network</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted fw-semibold">Audits Performed</span>
+                        <i class="bi bi-journal-check fs-3 text-secondary"></i>
+                    </div>
+                    <div class="stat-val mt-2">{{ recent_audits|length }}</div>
+                    <small class="text-muted">Document verification checks</small>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted fw-semibold">Blacklisted Entities</span>
+                        <i class="bi bi-exclamation-octagon fs-3 text-danger"></i>
+                    </div>
+                    <div class="stat-val mt-2 text-danger">1</div>
+                    <small class="text-danger"><i class="bi bi-flag-fill"></i> Auto-tamper escalation active</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Registry Tabs -->
+        <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="pills-doctors-tab" data-bs-toggle="pill" data-bs-target="#pills-doctors" type="button" role="tab"><i class="bi bi-person-badge"></i> Doctor Registry (NMC/SMC)</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="pills-hospitals-tab" data-bs-toggle="pill" data-bs-target="#pills-hospitals" type="button" role="tab"><i class="bi bi-hospital"></i> Hospital Registry (ROHINI)</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="pills-audits-tab" data-bs-toggle="pill" data-bs-target="#pills-audits" type="button" role="tab"><i class="bi bi-clock-history"></i> Verification Audits</button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="pills-tabContent">
+            <!-- Tab 1: Doctors -->
+            <div class="tab-pane fade show active" id="pills-doctors" role="tabpanel">
+                <div class="table-custom shadow-sm">
+                    <table class="table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Reg Number</th>
+                                <th>Doctor Name</th>
+                                <th>Qualification</th>
+                                <th>Specialty</th>
+                                <th>State Council</th>
+                                <th>Year</th>
+                                <th>Affiliated Facility</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for d in doctors %}
+                            <tr>
+                                <td><span class="fw-bold font-monospace">{{ d.reg_number }}</span></td>
+                                <td class="fw-semibold">{{ d.full_name }}</td>
+                                <td><small class="text-muted">{{ d.qualification or 'MBBS' }}</small></td>
+                                <td><span class="badge bg-light text-dark border">{{ d.specialty }}</span></td>
+                                <td><small>{{ d.state_council }}</small></td>
+                                <td>{{ d.registration_year or 'N/A' }}</td>
+                                <td><small class="text-muted">{{ d.hospital_affiliation or 'Private Practice' }}</small></td>
+                                <td>
+                                    {% if d.status == 'Active' %}
+                                        <span class="badge badge-active"><i class="bi bi-check-circle"></i> Active</span>
+                                    {% elif d.status == 'Suspended' %}
+                                        <span class="badge badge-suspended"><i class="bi bi-exclamation-triangle"></i> Suspended</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ d.status }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab 2: Hospitals -->
+            <div class="tab-pane fade" id="pills-hospitals" role="tabpanel">
+                <div class="table-custom shadow-sm">
+                    <table class="table mb-0">
+                        <thead>
+                            <tr>
+                                <th>ROHINI ID</th>
+                                <th>Hospital Name</th>
+                                <th>Facility Type</th>
+                                <th>Location</th>
+                                <th>Accreditation</th>
+                                <th>Network Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for h in hospitals %}
+                            <tr>
+                                <td><span class="fw-bold font-monospace">{{ h.rohini_id }}</span></td>
+                                <td class="fw-semibold">{{ h.hospital_name }}</td>
+                                <td><small class="text-muted">{{ h.facility_type }}</small></td>
+                                <td>{{ h.city }}, {{ h.state }} ({{ h.pincode }})</td>
+                                <td>
+                                    {% if h.accreditation in ['NABH', 'NABL'] %}
+                                        <span class="badge bg-success"><i class="bi bi-patch-check"></i> {{ h.accreditation }}</span>
+                                    {% else %}
+                                        <span class="badge bg-light text-muted border">None</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if h.status in ['Empanelled', 'Active'] %}
+                                        <span class="badge badge-active"><i class="bi bi-check-circle"></i> {{ h.status }}</span>
+                                    {% elif h.status == 'Blacklisted' %}
+                                        <span class="badge badge-blacklisted"><i class="bi bi-slash-circle"></i> Blacklisted</span>
+                                    {% elif h.status == 'Suspended' %}
+                                        <span class="badge badge-suspended"><i class="bi bi-pause-circle"></i> Suspended</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ h.status }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab 3: Recent Audits -->
+            <div class="tab-pane fade" id="pills-audits" role="tabpanel">
+                <div class="table-custom shadow-sm">
+                    <table class="table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Audit ID</th>
+                                <th>Doc #</th>
+                                <th>Extracted Doctor</th>
+                                <th>Doctor Status</th>
+                                <th>Extracted Facility</th>
+                                <th>Hospital Status</th>
+                                <th>Risk Score</th>
+                                <th>Timestamp</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for a in recent_audits %}
+                            <tr>
+                                <td>#{{ a.audit_id }}</td>
+                                <td><a href="{{ url_for('document.view_extraction', doc_id=a.document_id) }}" class="fw-bold">Doc #{{ a.document_id }}</a></td>
+                                <td>{{ a.doctor_name_extracted or 'N/A' }} <br><small class="text-muted">{{ a.doctor_reg_extracted or '' }}</small></td>
+                                <td>
+                                    {% if a.doctor_status == 'VERIFIED' %}
+                                        <span class="badge badge-verified">VERIFIED</span>
+                                    {% elif a.doctor_status in ['SUSPENDED', 'MISMATCH'] %}
+                                        <span class="badge badge-blacklisted">{{ a.doctor_status }}</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ a.doctor_status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ a.hospital_name_extracted or 'N/A' }} <br><small class="text-muted">{{ a.rohini_id_extracted or '' }}</small></td>
+                                <td>
+                                    {% if a.hospital_status in ['VERIFIED', 'Empanelled', 'Active'] %}
+                                        <span class="badge badge-verified">VERIFIED</span>
+                                    {% elif a.hospital_status in ['BLACKLISTED', 'SUSPENDED'] %}
+                                        <span class="badge badge-blacklisted">{{ a.hospital_status }}</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ a.hospital_status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if a.fraud_risk_score >= 50 %}
+                                        <span class="badge bg-danger fs-6">{{ a.fraud_risk_score|round(1) }}</span>
+                                    {% elif a.fraud_risk_score >= 20 %}
+                                        <span class="badge bg-warning text-dark">{{ a.fraud_risk_score|round(1) }}</span>
+                                    {% else %}
+                                        <span class="badge bg-success">{{ a.fraud_risk_score|round(1) }}</span>
+                                    {% endif %}
+                                </td>
+                                <td><small class="text-muted">{{ a.verified_at.strftime('%Y-%m-%d %H:%M') if a.verified_at else '' }}</small></td>
+                                <td>
+                                    <a href="{{ url_for('registry.inspect_document', doc_id=a.document_id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i> View</a>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="9" class="text-center py-4 text-muted">No registry cross-check audits recorded yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

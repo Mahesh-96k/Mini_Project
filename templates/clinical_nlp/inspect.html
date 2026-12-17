@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clinical NLP & Diagnostic Entity Extraction #{{ doc.document_id }} | MediTrust</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #065e58;
+            --border: #e2e8f0;
+        }
+        body {
+            background-color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #0f172a;
+        }
+        .navbar-custom {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+        }
+        .card-custom {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+        }
+        .stat-card {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            text-align: center;
+        }
+        .stat-val {
+            font-size: 22px;
+            font-weight: 700;
+        }
+        /* Entity Highlighting Spans */
+        .text-markup-view {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            font-size: 15px;
+            line-height: 2.2;
+            white-space: pre-wrap;
+            max-height: 580px;
+            overflow-y: auto;
+        }
+        mark.entity-badge {
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+        }
+        .badge-cat-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            padding: 1px 4px;
+            border-radius: 3px;
+            background: rgba(0,0,0,0.15);
+        }
+        .entity-diagnosis { background: #fee2e2; color: #991b1b; border: 1px solid #f87171; }
+        .entity-medication { background: #dbeafe; color: #1e40af; border: 1px solid #60a5fa; }
+        .entity-observation { background: #ccfbf1; color: #115e59; border: 1px solid #2dd4bf; }
+        .entity-dosage_sig { background: #f3e8ff; color: #6b21a8; border: 1px solid #c084fc; }
+        .entity-anatomical_site { background: #e0f2fe; color: #0369a1; border: 1px solid #38bdf8; }
+        .entity-provider { background: #ecfdf5; color: #065f46; border: 1px solid #34d399; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-custom">
+    <div class="container-fluid">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="/">
+            <span class="badge bg-primary rounded-pill px-3 py-2"><i class="bi bi-chat-square-text-fill"></i> MediTrust</span>
+            <span>Clinical NLP Entity Extraction</span>
+        </a>
+        <div class="d-flex align-items-center gap-3">
+            <span class="text-muted small"><i class="bi bi-person-circle"></i> {{ user.full_name }}</span>
+            <a href="{{ url_for('document.view_extraction', doc_id=doc.document_id) }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left"></i> Back to Document
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid py-4 px-4">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <h3 class="fw-bold mb-0">Clinical NLP Diagnostic Entity Extraction #{{ doc.document_id }}</h3>
+                <span class="badge bg-secondary px-3 py-2">{{ entities|length }} Entities Isolated</span>
+            </div>
+            <p class="text-muted mb-0">
+                <strong>File:</strong> {{ doc.original_filename }} &bull;
+                <strong>Patient:</strong> {{ doc.patient.full_name if doc.patient else 'Unassigned' }} &bull;
+                <strong>Type:</strong> <span class="badge bg-light text-dark border">{{ doc.document_type }}</span>
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            {% if user.role in ['doctor', 'admin', 'verifier'] %}
+            <form action="{{ url_for('nlp_bp.trigger_extract', doc_id=doc.document_id) }}" method="POST">
+                <button type="submit" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-arrow-clockwise"></i> Re-Extract Entities
+                </button>
+            </form>
+            {% endif %}
+            <a href="{{ url_for('terminology.view_document_tags', doc_id=doc.document_id) }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-tags"></i> Coding Ontologies
+            </a>
+        </div>
+    </div>
+
+    <!-- Category Distribution KPI Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-2">
+            <div class="stat-card border-danger">
+                <div class="text-danger small fw-bold">DIAGNOSES</div>
+                <div class="stat-val text-danger mt-1">{{ summary.categories.get('DIAGNOSIS', [])|length }}</div>
+                <div class="text-muted small">ICD-10 mapped</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="stat-card border-primary">
+                <div class="text-primary small fw-bold">MEDICATIONS</div>
+                <div class="stat-val text-primary mt-1">{{ summary.categories.get('MEDICATION', [])|length }}</div>
+                <div class="text-muted small">RxNorm mapped</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="stat-card border-info">
+                <div class="text-info small fw-bold">OBSERVATIONS</div>
+                <div class="stat-val text-info mt-1">{{ summary.categories.get('OBSERVATION', [])|length }}</div>
+                <div class="text-muted small">LOINC lab tests</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="stat-card" style="border-color: #c084fc;">
+                <div class="small fw-bold" style="color: #6b21a8;">DOSAGE / SIG</div>
+                <div class="stat-val mt-1" style="color: #6b21a8;">{{ summary.categories.get('DOSAGE_SIG', [])|length }}</div>
+                <div class="text-muted small">Schedule & strength</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="stat-card" style="border-color: #38bdf8;">
+                <div class="small fw-bold" style="color: #0369a1;">ANATOMICAL SITES</div>
+                <div class="stat-val mt-1" style="color: #0369a1;">{{ summary.categories.get('ANATOMICAL_SITE', [])|length }}</div>
+                <div class="text-muted small">Organs & regions</div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="stat-card border-success">
+                <div class="text-success small fw-bold">PROVIDERS</div>
+                <div class="stat-val text-success mt-1">{{ summary.categories.get('PROVIDER', [])|length }}</div>
+                <div class="text-muted small">Clinicians & facilities</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Side-by-Side Visual Extraction Workbench -->
+    <div class="row g-4">
+        <!-- Annotated Clinical Text -->
+        <div class="col-lg-6">
+            <div class="card-custom p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-highlighter"></i> Annotated Clinical Document Text</h5>
+                <p class="text-muted small mb-3">Color-coded inline entity recognition overlays:</p>
+                <div class="text-markup-view">
+                    {{ annotated_html|safe }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Structured Entities Table -->
+        <div class="col-lg-6">
+            <div class="card-custom p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-table"></i> Structured Extracted Entities</h5>
+                <div class="table-responsive" style="max-height: 580px; overflow-y: auto;">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Category</th>
+                                <th>Extracted Text</th>
+                                <th>Standard Code</th>
+                                <th>Certainty</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ent in entities %}
+                            <tr>
+                                <td>
+                                    {% if ent.entity_category == 'DIAGNOSIS' %}
+                                        <span class="badge bg-danger">Diagnosis</span>
+                                    {% elif ent.entity_category == 'MEDICATION' %}
+                                        <span class="badge bg-primary">Medication</span>
+                                    {% elif ent.entity_category == 'OBSERVATION' %}
+                                        <span class="badge bg-info text-dark">Observation</span>
+                                    {% elif ent.entity_category == 'DOSAGE_SIG' %}
+                                        <span class="badge bg-purple text-dark border">Dosage/Sig</span>
+                                    {% elif ent.entity_category == 'ANATOMICAL_SITE' %}
+                                        <span class="badge bg-light text-primary border">Anatomy</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Provider</span>
+                                    {% endif %}
+                                </td>
+                                <td class="fw-bold">{{ ent.entity_text }}</td>
+                                <td>
+                                    {% if ent.standard_code %}
+                                        <code class="fw-bold text-dark">{{ ent.standard_code }}</code>
+                                    {% else %}
+                                        <span class="text-muted small">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <small class="text-success fw-bold">{{ (ent.confidence * 100)|round }}%</small>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-muted">
+                                    No entities isolated yet.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

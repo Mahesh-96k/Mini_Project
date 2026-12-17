@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Health Manager | MediTrust</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        :root {
+            --primary: #087E75;
+            --primary-dark: #06635c;
+            --primary-light: #f0fdfa;
+            --card-border: #e2e8f0;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+        }
+
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+            margin-top: 16px;
+        }
+
+        .cat-card {
+            background: #ffffff;
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 22px;
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+        }
+
+        .cat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--primary);
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .cat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px -4px rgba(8, 126, 117, 0.12);
+            border-color: #99f6e4;
+        }
+
+        .cat-card:hover::before {
+            opacity: 1;
+        }
+
+        .cat-icon-wrap {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+            transition: transform 0.2s ease;
+        }
+
+        .cat-card:hover .cat-icon-wrap {
+            transform: scale(1.08);
+        }
+
+        .cat-tag {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+            display: inline-block;
+        }
+
+        .cat-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin: 0 0 6px 0;
+        }
+
+        .cat-desc {
+            font-size: 13.5px;
+            color: var(--text-muted);
+            line-height: 1.55;
+            margin: 0 0 16px 0;
+            flex-grow: 1;
+        }
+
+        .cat-action {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--primary);
+            transition: gap 0.2s ease;
+        }
+
+        .cat-card:hover .cat-action {
+            gap: 10px;
+        }
+
+        /* SECTION SEPARATOR BADGE */
+        .section-separator {
+            margin: 48px 0 28px;
+            position: relative;
+            text-align: center;
+        }
+
+        .section-separator::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 50%;
+            height: 1px;
+            background: #cbd5e1;
+            z-index: 1;
+        }
+
+        .section-separator-pill {
+            position: relative;
+            z-index: 2;
+            background: #f8fafc;
+            padding: 6px 18px;
+            border-radius: 20px;
+            border: 1px solid #cbd5e1;
+            font-size: 12px;
+            font-weight: 800;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* REPORT GENERATOR BOX */
+        .report-box {
+            background: linear-gradient(180deg, #ffffff 0%, #fbfdfc 100%);
+            border: 1.5px solid #ccfbf1;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px -5px rgba(8, 126, 117, 0.06);
+        }
+
+        .chip-label {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 11px 16px;
+            background: #ffffff;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #1e293b;
+            user-select: none;
+            transition: all 0.15s ease;
+        }
+
+        .chip-label:hover {
+            border-color: #087E75;
+            background: #f0fdfa;
+        }
+
+        .chip-label input:checked + span {
+            color: #087E75;
+            font-weight: 700;
+        }
+    </style>
+</head>
+
+<body class="dashboard-page">
+
+<div class="app-shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <a class="sidebar-brand" href="{{ url_for('dashboard') }}">
+            <span class="brand-mark">M</span>
+            <span>MediTrust<small> PATIENT PORTAL</small></span>
+        </a>
+
+        <p class="nav-heading">WORKSPACE</p>
+
+        <nav class="sidebar-nav">
+            <a class="nav-link" href="{{ url_for('dashboard') }}">
+                <span class="nav-icon">⌂</span> Dashboard
+            </a>
+
+            <a class="nav-link active" href="{{ url_for('health_manager') }}">
+                <span class="nav-icon">♥</span> Health Manager
+            </a>
+
+            <a class="nav-link" href="{{ url_for('verify_document') }}">
+                <span class="nav-icon">✓</span> Verify a Document
+            </a>
+
+            <a class="nav-link" href="{{ url_for('my_documents') }}">
+                <span class="nav-icon">▤</span> My Documents
+            </a>
+
+            <a class="nav-link" href="{{ url_for('my_analyses') }}">
+                <span class="nav-icon">◷</span> Analysis History
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <p class="nav-heading">SECURITY & PRIVACY</p>
+
+            <div class="sidebar-help">
+                <div class="help-icon">🛡️</div>
+                <strong>Your Health Data Protected</strong>
+                <p>2FA email OTP enabled. Records are encrypted and never shared without your permission.</p>
+            </div>
+
+            <form method="post" action="{{ url_for('logout') }}">
+                <button class="logout-button" type="submit">
+                    Sign out
+                </button>
+            </form>
+
+        </div>
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="dashboard-main">
+
+        <!-- TOP BAR -->
+        <header class="topbar">
+            <div>
+                <span class="topbar-label">WORKSPACE · HEALTH INTELLIGENCE</span>
+                <p class="topbar-title">Health Manager & Report Center</p>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <a href="#customReportSection" class="outline-button" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; font-size: 12.5px; font-weight: 600; text-decoration: none; color: #087E75; border: 1.5px solid #087E75; border-radius: 8px; background: #f0fdfa;">
+                    <span>📄</span> Jump to Report Generator
+                </a>
+            </div>
+        </header>
+
+        <div class="dashboard-content">
+
+            <!-- WELCOME BANNER -->
+            <section class="welcome-banner">
+                <div class="welcome-copy">
+                    <span class="welcome-tag">PATIENT HEALTH VAULT</span>
+                    <h1>Personal Health Manager</h1>
+                    <p>
+                        Track vital measurements, monitor longitudinal trends, review automated clinical insights, and export certified medical history reports.
+                    </p>
+                </div>
+            </section>
+
+            <!-- FLASH NOTICES -->
+            {% for message in get_flashed_messages() %}
+                <div style="background-color: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 12px 18px; border-radius: 10px; margin: 16px 0; font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+                    <span>⚠️</span>
+                    <span>{{ message }}</span>
+                </div>
+            {% endfor %}
+
+
+            <!-- ============================================================ -->
+            <!-- SECTION 1: PERSONAL HEALTH MANAGER - HEALTH CATEGORIES        -->
+            <!-- ============================================================ -->
+            <section class="section-block" id="healthCategoriesSection" style="margin-top: 10px;">
+                <div class="section-heading" style="margin-bottom: 8px;">
+                    <div>
+                        <span style="font-size: 11.5px; font-weight: 800; letter-spacing: 0.8px; color: var(--primary); text-transform: uppercase;">MODULE 1</span>
+                        <h2 style="font-size: 22px; color: #0f172a; margin: 3px 0 4px;">Personal Health Manager Health Categories</h2>
+                        <p style="color: var(--text-muted); font-size: 14px; margin: 0;">
+                            Select a category to manage your health records, view interactive Chart.js trend graphs, and get AI clinical insights.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="category-grid">
+
+                    <!-- 1. BLOOD SUGAR -->
+                    <a href="{{ url_for('blood_sugar') }}" class="cat-card">
+                        <div>
+                            <div class="cat-icon-wrap" style="background: #e6f6f4; color: #087E75;">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="m12 3-4.5 6a6 6 0 1 0 9 0L12 3z"/>
+                                    <path d="M12 11v6"/>
+                                    <path d="M9 14h6"/>
+                                </svg>
+                            </div>
+                            <span class="cat-tag" style="color: #087E75;">GLUCOSE TRACKING</span>
+                            <h3 class="cat-title">Blood Sugar</h3>
+                            <p class="cat-desc">
+                                Track fasting, post-meal, random blood glucose, and HbA1c tests with automated ADA reference evaluations.
+                            </p>
+                        </div>
+                        <div class="cat-action">
+                            <span>Open Tracker</span>
+                            <span>&rarr;</span>
+                        </div>
+                    </a>
+
+                    <!-- 2. BLOOD PRESSURE -->
+                    <a href="{{ url_for('blood_pressure') }}" class="cat-card">
+                        <div>
+                            <div class="cat-icon-wrap" style="background: #eff6ff; color: #2563eb;">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                                </svg>
+                            </div>
+                            <span class="cat-tag" style="color: #2563eb;">CARDIOVASCULAR HEALTH</span>
+                            <h3 class="cat-title">Blood Pressure</h3>
+                            <p class="cat-desc">
+                                Monitor systolic, diastolic, and mean arterial pressure with AHA stage classification and risk tracking.
+                            </p>
+                        </div>
+                        <div class="cat-action" style="color: #2563eb;">
+                            <span>Open Tracker</span>
+                            <span>&rarr;</span>
+                        </div>
+                    </a>
+
+                    <!-- 3. HEART RATE -->
+                    <a href="{{ url_for('heart_rate') }}" class="cat-card">
+                        <div>
+                            <div class="cat-icon-wrap" style="background: #faf5ff; color: #9333ea;">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                                </svg>
+                            </div>
+                            <span class="cat-tag" style="color: #9333ea;">CARDIAC PULSE</span>
+                            <h3 class="cat-title">Heart Rate</h3>
+                            <p class="cat-desc">
+                                Log resting pulse, post-activity BPM, and detect potential bradycardia or tachycardia episodes.
+                            </p>
+                        </div>
+                        <div class="cat-action" style="color: #9333ea;">
+                            <span>Open Tracker</span>
+                            <span>&rarr;</span>
+                        </div>
+                    </a>
+
+                    <!-- 4. WEIGHT -->
+                    <a href="{{ url_for('weight_tracking') }}" class="cat-card">
+                        <div>
+                            <div class="cat-icon-wrap" style="background: #fffbeb; color: #d97706;">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/>
+                                    <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/>
+                                    <path d="M7 21h10"/>
+                                    <path d="M12 3v18"/>
+                                    <path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>
+                                </svg>
+                            </div>
+                            <span class="cat-tag" style="color: #d97706;">BODY COMPOSITION</span>
+                            <h3 class="cat-title">Weight</h3>
+                            <p class="cat-desc">
+                                Record body weight and track metabolic progression over time with BMI baseline analytics.
+                            </p>
+                        </div>
+                        <div class="cat-action" style="color: #d97706;">
+                            <span>Open Tracker</span>
+                            <span>&rarr;</span>
+                        </div>
+                    </a>
+
+                    <!-- 5. SLEEP -->
+                    <a href="{{ url_for('sleep_tracking') }}" class="cat-card">
+                        <div>
+                            <div class="cat-icon-wrap" style="background: #e0e7ff; color: #4338ca;">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                                </svg>
+                            </div>
+                            <span class="cat-tag" style="color: #4338ca;">CIRCADIAN RECOVERY</span>
+                            <h3 class="cat-title">Sleep Tracking</h3>
+                            <p class="cat-desc">
+                                Record sleep sessions, calculate awake minutes, and automatically gauge recovery efficiency.
+                            </p>
+                        </div>
+                        <div class="cat-action" style="color: #4338ca;">
+                            <span>Open Tracker</span>
+                            <span>&rarr;</span>
+                        </div>
+                    </a>
+
+                    <!-- 6. TEMPERATURE -->
+                    <a href="{{ url_for('temperature_tracking') }}" class="cat-card">
+                        <div>
+                            <div class="cat-icon-wrap" style="background: #ffe4e6; color: #e11d48;">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>
+                                </svg>
+                            </div>
+                            <span class="cat-tag" style="color: #e11d48;">THERMAL REGULATION</span>
+                            <h3 class="cat-title">Temperature Tracking</h3>
+                            <p class="cat-desc">
+                                Monitor body temperature readings in Celsius with fever threshold alerts and observation context.
+                            </p>
+                        </div>
+                        <div class="cat-action" style="color: #e11d48;">
+                            <span>Open Tracker</span>
+                            <span>&rarr;</span>
+                        </div>
+                    </a>
+
+                </div>
+            </section>
+
+
+            <!-- ============================================================ -->
+            <!-- VISUAL SECTION DIVIDER                                       -->
+            <!-- ============================================================ -->
+            <div class="section-separator">
+                <span class="section-separator-pill">
+                    <span>📄</span> REPORT GENERATOR WORKSPACE
+                </span>
+            </div>
+
+
+            <!-- ============================================================ -->
+            <!-- SECTION 2: REPORT GENERATOR - CUSTOM HEALTH REPORT            -->
+            <!-- ============================================================ -->
+            <section class="section-block" id="customReportSection">
+                <div class="report-box">
+
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 15px; margin-bottom: 24px; border-bottom: 1px solid #e2e8f0; padding-bottom: 18px;">
+                        <div>
+                            <span style="font-size: 11px; font-weight: 800; color: #087E75; background: #e6f6f4; padding: 3px 10px; border-radius: 12px; letter-spacing: 0.6px; text-transform: uppercase;">
+                                PDF EXPORT ENGINE
+                            </span>
+                            <h2 style="margin: 6px 0 4px 0; font-size: 22px; color: #0f172a;">Custom Health Report Generator</h2>
+                            <p style="margin: 0; font-size: 13.5px; color: #64748b;">
+                                Select categories and time period to compile a personalized, certified clinical medical history report.
+                            </p>
+                        </div>
+
+                        <!-- Direct 1-Click Complete History Actions -->
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <a href="{{ url_for('download_health_history_pdf') }}"
+                               class="outline-button"
+                               title="Download complete health history PDF"
+                               style="display: inline-flex; align-items: center; gap: 8px; padding: 9px 15px; font-size: 13px; font-weight: 600; text-decoration: none; color: #087E75; border: 1.5px solid #087E75; border-radius: 8px; background: #f0fdfa; transition: all 0.2s ease;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                <span>Download Full History</span>
+                            </a>
+                            <a href="{{ url_for('download_health_history_pdf', delivery='email') }}"
+                               class="outline-button"
+                               title="Email complete health history PDF directly to your inbox"
+                               style="display: inline-flex; align-items: center; gap: 8px; padding: 9px 15px; font-size: 13px; font-weight: 600; text-decoration: none; color: #1e40af; border: 1.5px solid #3b82f6; border-radius: 8px; background: #eff6ff; transition: all 0.2s ease;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>
+                                <span>Email Full History</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('download_custom_health_report_pdf') }}" id="reportForm">
+
+                        <!-- SECTION A: CATEGORIES -->
+                        <div style="margin-bottom: 24px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                                <strong style="font-size: 13px; color: #0f172a; text-transform: uppercase; letter-spacing: 0.6px;">
+                                    1. Select Health Categories to Include
+                                </strong>
+                                <div style="font-size: 12px;">
+                                    <button type="button" id="selectAllCategoriesBtn" style="background: none; border: none; color: #087E75; font-weight: 700; cursor: pointer; text-decoration: underline; padding: 0 6px;">Select All</button>
+                                    |
+                                    <button type="button" id="deselectAllCategoriesBtn" style="background: none; border: none; color: #64748b; cursor: pointer; text-decoration: underline; padding: 0 6px;">Deselect All</button>
+                                </div>
+                            </div>
+
+                            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px;">
+                                <label class="chip-label">
+                                    <input type="checkbox" name="categories" value="blood_sugar" class="category-checkbox" checked style="accent-color: #087E75; width: 17px; height: 17px;">
+                                    <span>Blood Sugar</span>
+                                </label>
+
+                                <label class="chip-label">
+                                    <input type="checkbox" name="categories" value="blood_pressure" class="category-checkbox" checked style="accent-color: #087E75; width: 17px; height: 17px;">
+                                    <span>Blood Pressure</span>
+                                </label>
+
+                                <label class="chip-label">
+                                    <input type="checkbox" name="categories" value="heart_rate" class="category-checkbox" checked style="accent-color: #087E75; width: 17px; height: 17px;">
+                                    <span>Heart Rate</span>
+                                </label>
+
+                                <label class="chip-label">
+                                    <input type="checkbox" name="categories" value="weight" class="category-checkbox" checked style="accent-color: #087E75; width: 17px; height: 17px;">
+                                    <span>Weight</span>
+                                </label>
+
+                                <label class="chip-label">
+                                    <input type="checkbox" name="categories" value="sleep" class="category-checkbox" checked style="accent-color: #087E75; width: 17px; height: 17px;">
+                                    <span>Sleep Duration</span>
+                                </label>
+
+                                <label class="chip-label">
+                                    <input type="checkbox" name="categories" value="temperature" class="category-checkbox" checked style="accent-color: #087E75; width: 17px; height: 17px;">
+                                    <span>Body Temperature</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- SECTION B: TIME PERIOD -->
+                        <div style="margin-bottom: 24px;">
+                            <strong style="display: block; font-size: 13px; color: #0f172a; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 12px;">
+                                2. Select Time Period
+                            </strong>
+
+                            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 12px;">
+                                <label class="chip-label" style="padding: 9px 12px;">
+                                    <input type="radio" name="date_range" value="last_7_days" class="date-preset-radio" style="accent-color: #087E75;">
+                                    <span>Last 7 Days</span>
+                                </label>
+
+                                <label class="chip-label" style="padding: 9px 12px;">
+                                    <input type="radio" name="date_range" value="last_15_days" class="date-preset-radio" style="accent-color: #087E75;">
+                                    <span>Last 15 Days</span>
+                                </label>
+
+                                <label class="chip-label" style="padding: 9px 12px;">
+                                    <input type="radio" name="date_range" value="last_30_days" class="date-preset-radio" checked style="accent-color: #087E75;">
+                                    <span>Last 30 Days</span>
+                                </label>
+
+                                <label class="chip-label" style="padding: 9px 12px;">
+                                    <input type="radio" name="date_range" value="last_3_months" class="date-preset-radio" style="accent-color: #087E75;">
+                                    <span>Last 3 Months</span>
+                                </label>
+
+                                <label class="chip-label" style="padding: 9px 12px;">
+                                    <input type="radio" name="date_range" value="all_time" class="date-preset-radio" style="accent-color: #087E75;">
+                                    <span>All Time</span>
+                                </label>
+
+                                <label class="chip-label" style="padding: 9px 12px;">
+                                    <input type="radio" name="date_range" value="custom" id="customRangeRadio" class="date-preset-radio" style="accent-color: #087E75;">
+                                    <span>Custom Dates</span>
+                                </label>
+                            </div>
+
+                            <!-- Custom Date Inputs (hidden unless 'custom' is selected) -->
+                            <div id="customDateFields" style="display: none; padding: 14px 18px; background: #f0fdfa; border: 1px solid #ccfbf1; border-radius: 10px; margin-top: 10px; gap: 15px; flex-wrap: wrap; align-items: center;">
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <label for="startDateInput" style="font-size: 13px; font-weight: 700; color: #134e4a;">From:</label>
+                                    <input type="date" id="startDateInput" name="start_date" style="padding: 7px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; background: white;">
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <label for="endDateInput" style="font-size: 13px; font-weight: 700; color: #134e4a;">To:</label>
+                                    <input type="date" id="endDateInput" name="end_date" style="padding: 7px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; background: white;">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ACTIONS -->
+                        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 24px; padding-top: 18px; border-top: 1px solid #e2e8f0;">
+                            <button type="submit" name="delivery_method" value="download" class="outline-button" style="display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; font-size: 14px; font-weight: 700; color: #087E75; border: 1.5px solid #087E75; border-radius: 10px; background: #f0fdfa; cursor: pointer; transition: all 0.2s ease;">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                <span>Download Custom Report</span>
+                            </button>
+                            <button type="submit" name="delivery_method" value="email" class="outline-button" style="display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; font-size: 14px; font-weight: 700; color: #1e40af; border: 1.5px solid #3b82f6; border-radius: 10px; background: #eff6ff; cursor: pointer; transition: all 0.2s ease;">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>
+                                <span>Send Report to My Email</span>
+                            </button>
+                            <span id="validationWarning" style="color: #dc2626; font-size: 13px; font-weight: 600; display: none;"></span>
+                        </div>
+
+                    </form>
+                </div>
+            </section>
+
+            <!-- FOOTER -->
+            <footer class="dashboard-footer" style="margin-top: 40px; padding-top: 20px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; font-size: 12.5px; color: #64748b;">
+                <span>© 2026 MediTrust · Medical Document Intelligence & Healthcare Platform</span>
+                <span>Measurements and insights are clinical records, not definitive medical diagnoses.</span>
+            </footer>
+
+        </div>
+
+    </main>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const customRadio = document.getElementById("customRangeRadio");
+    const customFields = document.getElementById("customDateFields");
+    const dateRadios = document.querySelectorAll(".date-preset-radio");
+    const reportForm = document.getElementById("reportForm");
+    const warning = document.getElementById("validationWarning");
+    const selectAllBtn = document.getElementById("selectAllCategoriesBtn");
+    const deselectAllBtn = document.getElementById("deselectAllCategoriesBtn");
+    const checkboxes = document.querySelectorAll(".category-checkbox");
+
+    function updateCustomDateVisibility() {
+        if (customRadio && customRadio.checked) {
+            customFields.style.display = "flex";
+        } else if (customFields) {
+            customFields.style.display = "none";
+        }
+    }
+
+    dateRadios.forEach(function (radio) {
+        radio.addEventListener("change", updateCustomDateVisibility);
+    });
+
+    if (selectAllBtn) {
+        selectAllBtn.addEventListener("click", function () {
+            checkboxes.forEach(function (cb) { cb.checked = true; });
+        });
+    }
+
+    if (deselectAllBtn) {
+        deselectAllBtn.addEventListener("click", function () {
+            checkboxes.forEach(function (cb) { cb.checked = false; });
+        });
+    }
+
+    if (reportForm) {
+        reportForm.addEventListener("submit", function (e) {
+            const anyChecked = Array.from(checkboxes).some(cb => cb.checked);
+            if (!anyChecked) {
+                e.preventDefault();
+                if (warning) {
+                    warning.textContent = "Please select at least one health category before generating.";
+                    warning.style.display = "inline";
+                }
+                return false;
+            }
+            if (warning) warning.style.display = "none";
+        });
+    }
+
+    updateCustomDateVisibility();
+});
+</script>
+
+</body>
+</html>

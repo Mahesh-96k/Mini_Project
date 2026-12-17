@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratory Staff Portal | MediTrust</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .lab-wrap { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
+        .card-box { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.04); margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <header class="top-nav" style="background: white; border-bottom: 1px solid #e2e8f0; padding: 16px 30px; display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="background: #087E75; color: white; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; font-weight: 800;">M</div>
+            <strong style="font-size: 18px; color: #0f172a;">MediTrust Laboratory QC Portal</strong>
+        </div>
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <span style="font-size: 14px; color: #64748b;">Staff: <strong>{{ user.full_name }}</strong></span>
+            <a href="{{ url_for('auth.logout') }}" style="color: #ef4444; text-decoration: none; font-weight: 600; font-size: 14px;">Log out</a>
+        </div>
+    </header>
+
+    <main class="lab-wrap">
+        <div class="card-box">
+            <span class="eyebrow" style="color: #087E75; font-weight: 700;">LABORATORY STAFF ACCESS</span>
+            <h1 style="font-size: 26px; color: #0f172a; margin-top: 8px;">Diagnostic Report Ingestion & Quality Control</h1>
+            <p style="color: #64748b;">
+                Welcome, {{ user.full_name }}. Use this portal to upload diagnostic test batches, verify reference ranges, 
+                and perform preliminary quality checks before issuing patient reports.
+            </p>
+            <div style="display: flex; gap: 12px; margin-top: 20px;">
+                <a href="{{ url_for('verify_document') }}" class="button button-primary" style="text-decoration: none;">Upload & Verify Lab Report</a>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
